@@ -1,0 +1,31 @@
+/* Custom scrollbar halus untuk sidebar & tabel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Collapse Sidebar Desktop & Animasi Transisi Konten */
+    .sidebar-collapsed .menu-text,
+    .sidebar-collapsed .logo-text {
+      display: none;
+    }
+    .sidebar-collapsed #sidebar {
+      width: 80px;
+    }
+    .content-fade {
+      animation: fadeIn 0.28s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
