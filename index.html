@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MeidiansyahProject — Admin Dashboard</title>
+  <title>MeidiansyahProject — Dashboard Operasional</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -75,27 +75,43 @@
 <body class="bg-[#F4F7FA] text-slate-800 dark:bg-[#0F172A] dark:text-slate-100 font-sans antialiased transition-colors duration-200">
 
   <!-- =========================================================
-       0. HALAMAN LOGIN ADMIN (AKSES KELOLA WEBSITE)
+       0. MODAL LOGIN ADMIN (AKSES PENUH & HAPUS DATA)
        ========================================================= -->
-  <section id="loginScreen" class="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 relative">
-    <!-- Tombol Toggle Tema di Layar Login -->
-    <button
-      id="loginThemeBtn"
-      type="button"
-      class="absolute top-5 right-5 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-    >
-      <i data-lucide="moon" class="w-4 h-4 text-[#3B82F6] dark:text-[#38BDF8]"></i>
-      <span>Ganti Tema</span>
-    </button>
+  <section
+    id="loginScreen"
+    class="hidden fixed inset-0 z-50 flex flex-col justify-center items-center p-4 sm:p-6 bg-slate-900/65 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loginBrandTitle"
+  >
+    <div class="w-full max-w-md mx-auto bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-slate-700/70 shadow-2xl overflow-hidden content-fade relative">
+      <!-- Tombol Tutup & Tema di Modal Login -->
+      <div class="absolute top-4 right-4 flex items-center gap-1.5 z-10">
+        <button
+          id="loginThemeBtn"
+          type="button"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+          aria-label="Ganti Tema"
+        >
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button
+          id="closeLoginModalBtn"
+          type="button"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+          aria-label="Tutup Modal Login"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
 
-    <div class="w-full max-w-md mx-auto bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-slate-700/70 shadow-xl overflow-hidden content-fade">
       <!-- Header Kartu Login -->
       <div class="bg-[#1B264F] dark:bg-slate-900/70 px-6 py-7 text-center border-b border-white/10 dark:border-slate-700/70">
         <div class="w-12 h-12 rounded-2xl bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 flex items-center justify-center mx-auto shadow-lg shadow-blue-500/25">
           <i data-lucide="shield-check" class="w-6 h-6"></i>
         </div>
-        <h1 id="loginBrandTitle" class="text-xl font-bold text-white mt-3">MeidiansyahProject</h1>
-        <p class="text-xs text-sky-200 dark:text-[#38BDF8] mt-1">Portal Login Admin • Pengelolaan &amp; Kontrol Website</p>
+        <h2 id="loginBrandTitle" class="text-xl font-bold text-white mt-3">MeidiansyahProject</h2>
+        <p id="loginSubtitleText" class="text-xs text-sky-200 dark:text-[#38BDF8] mt-1">Login Admin untuk Hapus File &amp; Kontrol Penuh Website</p>
       </div>
 
       <!-- Form Login -->
@@ -142,7 +158,7 @@
           type="submit"
           class="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity shadow-md shadow-blue-500/20"
         >
-          Masuk ke Dashboard Admin
+          Masuk Sebagai Admin
         </button>
 
         <div class="pt-2 border-t border-slate-100 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -156,9 +172,9 @@
   </section>
 
   <!-- =========================================================
-       WRAPPER UTAMA APLIKASI (TAMPIL SETELAH LOGIN ADMIN)
+       WRAPPER UTAMA APLIKASI (DAPAT DIAKSES PUBLIK TANPA LOGIN)
        ========================================================= -->
-  <div id="appContainer" class="hidden min-h-screen flex">
+  <div id="appContainer" class="min-h-screen flex">
 
     <!-- Overlay Gelap untuk Sidebar Mobile -->
     <div
@@ -187,7 +203,7 @@
             <!-- Teks Nama Brand -->
             <div class="logo-text leading-tight">
               <span id="sidebarBrandName" class="block text-sm font-bold tracking-tight text-white whitespace-nowrap">Meidiansyah</span>
-              <span id="sidebarBrandSub" class="block text-[11px] font-medium text-sky-300 dark:text-[#38BDF8] tracking-wide uppercase whitespace-nowrap">Project Admin</span>
+              <span id="sidebarBrandSub" class="block text-[11px] font-medium text-sky-300 dark:text-[#38BDF8] tracking-wide uppercase whitespace-nowrap">Project Portal</span>
             </div>
           </button>
 
@@ -300,11 +316,14 @@
           <button
             type="button"
             data-menu="pengaturan"
-            data-page="Pengaturan Website"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-white/10 dark:hover:bg-slate-700/50"
+            data-page="Kelola Website"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-white/10 dark:hover:bg-slate-700/50"
           >
-            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-            <span class="menu-text whitespace-nowrap">Kelola Website</span>
+            <span class="flex items-center gap-3 min-w-0">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+              <span class="menu-text whitespace-nowrap">Kelola Website</span>
+            </span>
+            <i id="adminSettingsLockIcon" data-lucide="lock" class="menu-text w-3.5 h-3.5 text-slate-400 shrink-0"></i>
           </button>
         </nav>
       </div>
@@ -372,8 +391,27 @@
           </div>
         </div>
 
-        <!-- Kanan: Notifikasi & Profil Admin -->
-        <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Kanan: Tombol Login Admin / Status, Notifikasi & Profil -->
+        <div class="flex items-center gap-2 sm:gap-3">
+
+          <!-- Tombol Login Admin (Muncul saat Pengunjung / Belum Login) -->
+          <button
+            id="openLoginBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity shadow-xs"
+          >
+            <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+            <span>Login Admin</span>
+          </button>
+
+          <!-- Badge Status Admin Aktif (Muncul saat sudah Login Admin) -->
+          <span
+            id="adminActiveBadge"
+            class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+          >
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Admin Aktif</span>
+          </span>
 
           <!-- Tombol Notifikasi -->
           <div class="relative">
@@ -412,7 +450,7 @@
             </div>
           </div>
 
-          <!-- Profil Admin -->
+          <!-- Profil Admin / Pengunjung -->
           <div class="relative">
             <button
               id="profileBtn"
@@ -420,11 +458,11 @@
               class="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors focus:outline-none"
             >
               <div id="headerUserInitials" class="w-8 h-8 rounded-full bg-[#1B264F] dark:bg-[#38BDF8] text-white dark:text-slate-900 flex items-center justify-center text-xs font-bold shrink-0">
-                AM
+                MP
               </div>
               <div class="hidden sm:block text-left leading-tight">
-                <p id="headerUserName" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Meidiansyah</p>
-                <p id="headerUserRole" class="text-[11px] text-slate-500 dark:text-slate-400">Site Administration</p>
+                <p id="headerUserName" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Pengunjung</p>
+                <p id="headerUserRole" class="text-[11px] text-slate-500 dark:text-slate-400">Akses Publik (Baca &amp; Input)</p>
               </div>
               <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 hidden sm:block"></i>
             </button>
@@ -435,11 +473,11 @@
               class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-30"
             >
               <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-700/70 sm:hidden">
-                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">Meidiansyah</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Site Administration</p>
+                <p id="mobileDropdownName" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Pengunjung</p>
+                <p id="mobileDropdownRole" class="text-[11px] text-slate-500 dark:text-slate-400">Akses Publik</p>
               </div>
               <button type="button" data-action="profil" class="profile-action w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2">
-                <i data-lucide="user" class="w-3.5 h-3.5"></i> Profil Saya
+                <i data-lucide="user" class="w-3.5 h-3.5"></i> Status Akses
               </button>
               <button type="button" data-action="dashboard" class="profile-action w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2">
                 <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
@@ -447,15 +485,15 @@
               <button type="button" data-action="recycle" class="profile-action w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5 text-[#F97316] dark:text-[#FB923C]"></i> Recycle Bin (Admin)
               </button>
-              <button type="button" data-action="toggle-lock" class="profile-action w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2">
-                <i data-lucide="lock" class="w-3.5 h-3.5"></i> <span id="lockToggleText">Kunci Akses Admin</span>
-              </button>
               <button type="button" data-action="pengaturan" class="profile-action w-full text-left px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2">
-                <i data-lucide="settings" class="w-3.5 h-3.5"></i> Kelola Website
+                <i data-lucide="settings" class="w-3.5 h-3.5"></i> Kelola Website (Admin)
               </button>
               <div class="my-1 border-t border-slate-100 dark:border-slate-700/70"></div>
-              <button type="button" data-action="logout" class="profile-action w-full text-left px-4 py-2 text-xs text-[#F97316] dark:text-[#FB923C] hover:bg-orange-50 dark:hover:bg-orange-950/30 flex items-center gap-2">
-                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar (Logout)
+              <button id="dropdownLoginBtn" type="button" data-action="login" class="profile-action w-full text-left px-4 py-2 text-xs text-[#3B82F6] dark:text-[#38BDF8] hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2">
+                <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Login Sebagai Admin
+              </button>
+              <button id="dropdownLogoutBtn" type="button" data-action="logout" class="hidden profile-action w-full text-left px-4 py-2 text-xs text-[#F97316] dark:text-[#FB923C] hover:bg-orange-50 dark:hover:bg-orange-950/30 flex items-center gap-2">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar (Mode Publik)
               </button>
             </div>
           </div>
@@ -539,6 +577,33 @@
   <!-- 1. TEMPLATE: DASHBOARD OVERVIEW -->
   <template id="tpl-dashboard">
     <div class="space-y-6">
+      <!-- INFO PROJECT AKTIF & JUMLAH KARYAWAN -->
+      <section class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-[#1B264F] dark:bg-[#38BDF8]/15 text-white dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+            <i data-lucide="briefcase" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#3B82F6] dark:text-[#38BDF8]">Project Aktif</span>
+              <span id="activeProjectCodeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">PRJ-01</span>
+            </div>
+            <h2 id="activeProjectName" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5">Pembangunan Infrastruktur Jalan &amp; Drainase Sektor A-B</h2>
+            <p id="activeProjectMeta" class="text-xs text-slate-500 dark:text-slate-400">Lokasi: Jawa Barat • 2 Project Terdaftar</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <div class="px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/70">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Karyawan</span>
+            <span id="dashboardEmployeeCount" class="text-sm font-bold text-slate-900 dark:text-white">48 Personel</span>
+          </div>
+          <button type="button" id="dashboardManageSiteBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-85 transition-opacity">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Kelola Project &amp; SDM</span>
+          </button>
+        </div>
+      </section>
+
       <!-- BARIS STATISTIK: 4 KARTU RINGKASAN -->
       <section aria-label="Ringkasan Statistik" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         <!-- Kartu 1: Daily Report -->
@@ -597,7 +662,7 @@
           <div class="flex items-start justify-between">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Progress</p>
-              <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">82%</p>
+              <p id="statTotalProgressText" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">82%</p>
             </div>
             <div class="w-11 h-11 rounded-xl bg-[#3B82F6]/10 dark:bg-[#38BDF8]/15 text-[#3B82F6] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
               <i data-lucide="trending-up" class="w-5 h-5"></i>
@@ -605,7 +670,7 @@
           </div>
           <div class="mt-4">
             <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-              <div class="h-full rounded-full bg-[#3B82F6] dark:bg-[#38BDF8]" style="width: 82%"></div>
+              <div id="statTotalProgressBar" class="h-full rounded-full bg-[#3B82F6] dark:bg-[#38BDF8] transition-all" style="width: 82%"></div>
             </div>
           </div>
         </div>
@@ -634,7 +699,7 @@
                 <th class="py-3.5 px-5">Timesheet</th>
                 <th class="py-3.5 px-5">Tanggal</th>
                 <th class="py-3.5 px-5">Badge Status</th>
-                <th class="py-3.5 px-5 text-right">Aksi</th>
+                <th class="py-3.5 px-5 text-right">Aksi (Admin)</th>
               </tr>
             </thead>
             <tbody id="reportTableBody" class="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm"></tbody>
@@ -674,7 +739,7 @@
                 <th class="py-3.5 px-5">Pengawas</th>
                 <th class="py-3.5 px-5">Tanggal</th>
                 <th class="py-3.5 px-5">Status</th>
-                <th class="py-3.5 px-5 text-right">Aksi</th>
+                <th class="py-3.5 px-5 text-right">Aksi (Admin)</th>
               </tr>
             </thead>
             <tbody id="dailyReportListBody" class="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm"></tbody>
@@ -729,7 +794,7 @@
                 <th class="py-3.5 px-5">Durasi</th>
                 <th class="py-3.5 px-5">BBM (Liter)</th>
                 <th class="py-3.5 px-5">Kondisi</th>
-                <th class="py-3.5 px-5 text-right">Aksi</th>
+                <th class="py-3.5 px-5 text-right">Aksi (Admin)</th>
               </tr>
             </thead>
             <tbody id="timesheetListBody" class="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm"></tbody>
@@ -760,10 +825,10 @@
       </div>
 
       <div class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-semibold text-slate-900 dark:text-white">Absensi Tim Lapangan</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Data kehadiran personel yang tercatat hari ini.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Karyawan Proyek: <strong id="attendanceTotalEmployeesText" class="text-slate-700 dark:text-slate-200">48 Personel</strong></p>
           </div>
           <span id="attendanceSummaryBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">2 / 3 Hadir</span>
         </div>
@@ -775,7 +840,7 @@
                 <th class="py-3.5 px-5">Jabatan</th>
                 <th class="py-3.5 px-5">Jam Masuk</th>
                 <th class="py-3.5 px-5">Status</th>
-                <th class="py-3.5 px-5 text-right">Aksi</th>
+                <th class="py-3.5 px-5 text-right">Aksi (Admin)</th>
               </tr>
             </thead>
             <tbody id="attendanceListBody" class="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm"></tbody>
@@ -839,54 +904,137 @@
     <div id="recycleContainer" class="space-y-5"></div>
   </template>
 
-  <!-- 8. TEMPLATE: KELOLA WEBSITE & PENGATURAN ADMIN -->
+  <!-- 8. TEMPLATE: KELOLA WEBSITE & KONTROL PENUH ADMIN -->
   <template id="tpl-pengaturan">
-    <div class="max-w-3xl bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
-      <div class="p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900 dark:text-white">Kelola Website &amp; Keamanan Admin</h2>
+    <div class="space-y-6">
+      <!-- PANEL 1: MANAJEMEN PROJECT -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Manajemen Project Website</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tambah project baru, tentukan project aktif di dashboard, atau hapus project.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">Kontrol Penuh Admin</span>
+        </div>
+        <div class="p-5 space-y-5">
+          <form id="addProjectForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Project Baru</label>
+              <input id="newProjectName" required type="text" placeholder="Contoh: Pembangunan Jembatan Sektor C" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Lokasi</label>
+              <input id="newProjectLocation" required type="text" placeholder="Contoh: Bekasi" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Progress (%)</label>
+              <input id="newProjectProgress" required type="number" min="0" max="100" value="15" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
+                + Project
+              </button>
+            </div>
+          </form>
+
+          <div id="adminProjectList" class="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-100 dark:border-slate-700/60 rounded-xl overflow-hidden"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: MANAJEMEN JUMLAH KARYAWAN -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Manajemen Jumlah &amp; Data Karyawan</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Atur total kuota karyawan aktif atau tambahkan personel langsung ke daftar hadir.</p>
+          </div>
+          <span id="adminEmployeeBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">48 Karyawan</span>
+        </div>
+        <div class="p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700/60">
+            <div class="flex items-center gap-2">
+              <button id="decEmployeeBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">-1</button>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Total Karyawan Terdaftar</label>
+                <input id="settingTotalEmployees" type="number" min="1" class="w-28 px-3 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm font-bold text-center" />
+              </div>
+              <button id="incEmployeeBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">+1</button>
+            </div>
+            <button id="saveEmployeeCountBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
+              Simpan Jumlah Karyawan
+            </button>
+          </div>
+
+          <form id="adminAddEmployeeForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Karyawan Baru</label>
+              <input id="newEmpName" required type="text" placeholder="Contoh: Raka Pratama" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Jabatan / Divisi</label>
+              <input id="newEmpRole" required type="text" placeholder="Contoh: Teknisi Sipil" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Status</label>
+              <select id="newEmpStatus" class="w-full px-3 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm">
+                <option value="Hadir">Hadir</option>
+                <option value="Izin">Izin</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:opacity-90 transition-opacity">
+                + Karyawan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- PANEL 3: IDENTITAS WEBSITE & KEAMANAN ADMIN -->
+      <div class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-700/70">
+          <h2 class="text-base font-semibold text-slate-900 dark:text-white">Identitas Website &amp; Keamanan Admin</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah identitas brand, profil admin, password login, dan PIN Recycle Bin.</p>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">Kontrol Penuh Admin</span>
-      </div>
-      <div class="p-5 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Brand / Proyek</label>
-            <input id="settingBrandName" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Brand / Proyek</label>
+              <input id="settingBrandName" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Subjudul Brand</label>
+              <input id="settingBrandSub" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Subjudul Brand</label>
-            <input id="settingBrandSub" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Admin</label>
+              <input id="settingAdminName" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Jabatan Admin</label>
+              <input id="settingAdminRole" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
           </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Admin</label>
-            <input id="settingAdminName" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Password Login Admin</label>
+              <input id="settingAdminPassword" type="password" maxlength="20" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">PIN Recycle Bin</label>
+              <input id="adminPinSettingInput" type="password" maxlength="8" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Jabatan Admin</label>
-            <input id="settingAdminRole" type="text" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <button id="resetWebsiteDataBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F97316]/10 text-[#F97316] dark:bg-[#FB923C]/10 dark:text-[#FB923C] hover:bg-[#F97316]/20 transition-colors">
+              Reset Data ke Default
+            </button>
+            <button id="saveSettingsBtn" type="button" class="px-5 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
+              Simpan Pengaturan Website
+            </button>
           </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Password Login Admin</label>
-            <input id="settingAdminPassword" type="password" maxlength="20" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">PIN Recycle Bin</label>
-            <input id="adminPinSettingInput" type="password" maxlength="8" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
-          </div>
-        </div>
-        <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <button id="resetWebsiteDataBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F97316]/10 text-[#F97316] dark:bg-[#FB923C]/10 dark:text-[#FB923C] hover:bg-[#F97316]/20 transition-colors">
-            Reset Data ke Default
-          </button>
-          <button id="saveSettingsBtn" type="button" class="px-5 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
-            Simpan Pengaturan Website
-          </button>
         </div>
       </div>
     </div>
@@ -899,13 +1047,19 @@
   ></div>
 
   <!-- =========================================================
-       SKRIP JAVASCRIPT: LOGIN ADMIN, DARK MODE, SIDEBAR, MULTI-KONTEN, PDF & RECYCLE BIN
+       SKRIP JAVASCRIPT: AKSES PUBLIK, LOGIN ADMIN, KONTROL WEBSITE, PDF & RECYCLE BIN
        ========================================================= -->
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const STORAGE_KEY = 'meidiansyah-dashboard-state-v2';
       const htmlEl = document.documentElement;
       const loginScreen = document.getElementById('loginScreen');
+      const closeLoginModalBtn = document.getElementById('closeLoginModalBtn');
+      const openLoginBtn = document.getElementById('openLoginBtn');
+      const adminActiveBadge = document.getElementById('adminActiveBadge');
+      const dropdownLoginBtn = document.getElementById('dropdownLoginBtn');
+      const dropdownLogoutBtn = document.getElementById('dropdownLogoutBtn');
+      const adminSettingsLockIcon = document.getElementById('adminSettingsLockIcon');
       const appContainer = document.getElementById('appContainer');
       const themeToggleBtn = document.getElementById('themeToggleBtn');
       const loginThemeBtn = document.getElementById('loginThemeBtn');
@@ -918,16 +1072,21 @@
       const clearSearchBtn = document.getElementById('clearSearchBtn');
       const pdfFileInput = document.getElementById('pdfFileInput');
       const recycleCountBadge = document.getElementById('recycleCountBadge');
-      const lockToggleText = document.getElementById('lockToggleText');
 
       // === 0. Data State Awal & Persistensi localStorage ===
       const defaultState = {
         siteConfig: {
           brandName: 'Meidiansyah',
-          brandSub: 'Project Admin',
+          brandSub: 'Project Portal',
           adminName: 'Meidiansyah',
           adminRole: 'Site Administration',
         },
+        projects: [
+          { id: 'PRJ-01', name: 'Pembangunan Infrastruktur Jalan & Drainase Sektor A-B', location: 'Jawa Barat', progress: 82, status: 'Aktif' },
+          { id: 'PRJ-02', name: 'Normalisasi Saluran & Retaining Wall Zona 3', location: 'Karawang', progress: 64, status: 'Aktif' },
+        ],
+        activeProjectId: 'PRJ-01',
+        totalEmployees: 48,
         dashboardProgress: [
           { dailyTitle: 'Pekerjaan Galian & Timbunan Sektor A', code: '#DR-2041', unit: 'Excavator PC-200', hours: '8.5 Jam Operasi', date: '11 Des 2026', status: 'Selesai' },
           { dailyTitle: 'Pemadatan Lapis Pondasi Agregat Zona 2', code: '#DR-2040', unit: 'Vibro Roller BW-211', hours: '7.0 Jam Operasi', date: '10 Des 2026', status: 'Diproses' },
@@ -982,6 +1141,7 @@
             ...JSON.parse(JSON.stringify(defaultState)),
             ...parsed,
             siteConfig: { ...defaultState.siteConfig, ...(parsed.siteConfig || {}) },
+            projects: Array.isArray(parsed.projects) && parsed.projects.length ? parsed.projects : JSON.parse(JSON.stringify(defaultState.projects)),
             pdfFiles: { ...defaultState.pdfFiles, ...(parsed.pdfFiles || {}) },
             recycleBin: Array.isArray(parsed.recycleBin) ? parsed.recycleBin : [],
           };
@@ -1008,44 +1168,97 @@
         const sbSub = document.getElementById('sidebarBrandSub');
         const hdName = document.getElementById('headerUserName');
         const hdRole = document.getElementById('headerUserRole');
+        const hdInit = document.getElementById('headerUserInitials');
+        const mobName = document.getElementById('mobileDropdownName');
+        const mobRole = document.getElementById('mobileDropdownRole');
         const loginTitle = document.getElementById('loginBrandTitle');
+
         if (sbName) sbName.textContent = cfg.brandName;
         if (sbSub) sbSub.textContent = cfg.brandSub;
-        if (hdName) hdName.textContent = cfg.adminName;
-        if (hdRole) hdRole.textContent = cfg.adminRole;
         if (loginTitle) loginTitle.textContent = `${cfg.brandName}Project`;
+
+        if (appState.isLoggedIn) {
+          if (hdName) hdName.textContent = cfg.adminName;
+          if (hdRole) hdRole.textContent = cfg.adminRole;
+          if (hdInit) hdInit.textContent = cfg.adminName.slice(0, 2).toUpperCase();
+          if (mobName) mobName.textContent = cfg.adminName;
+          if (mobRole) mobRole.textContent = cfg.adminRole;
+        } else {
+          if (hdName) hdName.textContent = 'Pengunjung';
+          if (hdRole) hdRole.textContent = 'Akses Publik (Baca & Input)';
+          if (hdInit) hdInit.textContent = 'PK';
+          if (mobName) mobName.textContent = 'Pengunjung';
+          if (mobRole) mobRole.textContent = 'Akses Publik';
+        }
       }
 
       function updateRecycleBadge() {
         if (recycleCountBadge) {
           recycleCountBadge.textContent = String(appState.recycleBin.length);
         }
-        if (lockToggleText) {
-          lockToggleText.textContent = appState.isAdminUnlocked ? 'Kunci Akses Admin' : 'Buka Akses Admin';
-        }
       }
 
       let currentMenu = 'dashboard';
       let activeUploadModule = null;
+      let pendingAdminMenu = null;
 
-      // === 0B. Sistem Login & Logout Admin ===
+      // === 0B. Sistem Modal Login Admin (Non-Blocking untuk Publik) ===
       const loginForm = document.getElementById('loginForm');
       const loginUsername = document.getElementById('loginUsername');
       const loginPassword = document.getElementById('loginPassword');
       const loginErrorBox = document.getElementById('loginErrorBox');
       const quickDemoLoginBtn = document.getElementById('quickDemoLoginBtn');
+      const loginSubtitleText = document.getElementById('loginSubtitleText');
+
+      function openLoginModal(reasonMsg) {
+        if (reasonMsg && loginSubtitleText) {
+          loginSubtitleText.textContent = reasonMsg;
+        } else if (loginSubtitleText) {
+          loginSubtitleText.textContent = 'Login Admin untuk Hapus File & Kontrol Penuh Website';
+        }
+        loginErrorBox.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeLoginModal() {
+        loginScreen.classList.add('hidden');
+        pendingAdminMenu = null;
+      }
 
       function updateAuthView() {
         if (appState.isLoggedIn) {
-          loginScreen.classList.add('hidden');
-          appContainer.classList.remove('hidden');
-          switchContent(currentMenu);
+          if (openLoginBtn) openLoginBtn.classList.add('hidden');
+          if (adminActiveBadge) {
+            adminActiveBadge.classList.remove('hidden');
+            adminActiveBadge.classList.add('md:inline-flex');
+          }
+          if (dropdownLoginBtn) dropdownLoginBtn.classList.add('hidden');
+          if (dropdownLogoutBtn) dropdownLogoutBtn.classList.remove('hidden');
+          if (adminSettingsLockIcon) adminSettingsLockIcon.classList.add('hidden');
         } else {
-          appContainer.classList.add('hidden');
-          loginScreen.classList.remove('hidden');
+          if (openLoginBtn) openLoginBtn.classList.remove('hidden');
+          if (adminActiveBadge) {
+            adminActiveBadge.classList.add('hidden');
+            adminActiveBadge.classList.remove('md:inline-flex');
+          }
+          if (dropdownLoginBtn) dropdownLoginBtn.classList.remove('hidden');
+          if (dropdownLogoutBtn) dropdownLogoutBtn.classList.add('hidden');
+          if (adminSettingsLockIcon) adminSettingsLockIcon.classList.remove('hidden');
         }
-        if (window.lucide) lucide.createIcons();
+        applySiteIdentity();
+        switchContent(currentMenu);
       }
+
+      if (openLoginBtn) {
+        openLoginBtn.addEventListener('click', () => openLoginModal());
+      }
+      if (closeLoginModalBtn) {
+        closeLoginModalBtn.addEventListener('click', closeLoginModal);
+      }
+      loginScreen.addEventListener('click', (e) => {
+        if (e.target === loginScreen) closeLoginModal();
+      });
 
       quickDemoLoginBtn.addEventListener('click', () => {
         loginUsername.value = 'admin';
@@ -1063,9 +1276,14 @@
           loginErrorBox.classList.add('hidden');
           appState.isLoggedIn = true;
           appState.isAdminUnlocked = true;
+          if (pendingAdminMenu) {
+            currentMenu = pendingAdminMenu;
+            pendingAdminMenu = null;
+          }
           saveState();
           loginForm.reset();
-          showToast(`Selamat datang, ${appState.siteConfig.adminName}`);
+          loginScreen.classList.add('hidden');
+          showToast(`Selamat datang Admin, ${appState.siteConfig.adminName}`);
           updateAuthView();
         } else {
           loginErrorBox.classList.remove('hidden');
@@ -1173,8 +1391,8 @@
           subtitle: 'Arsip item dan dokumen PDF yang telah dihapus. Hanya dapat diakses oleh Meidiansyah (Admin).',
         },
         'pengaturan': {
-          title: 'Kelola Website & Pengaturan Admin',
-          subtitle: 'Ubah identitas website, profil admin, password login, dan keamanan sistem.',
+          title: 'Kelola Website & Kontrol Penuh Admin',
+          subtitle: 'Tambahkan project, atur jumlah karyawan, ubah identitas website, dan keamanan admin.',
         },
       };
 
@@ -1185,6 +1403,7 @@
         attendances: 'Attendance List',
         weathers: 'Report Weather',
         toolboxes: 'ToolBox Meeting',
+        projects: 'Project Website',
         'pdf:daily-report': 'PDF Daily Report',
         'pdf:timesheet': 'PDF Timesheet',
         'pdf:attendance': 'PDF Attendance',
@@ -1213,7 +1432,7 @@
       }
 
       function statusBadgeHtml(status) {
-        if (status === 'Selesai' || status === 'Operasi' || status === 'Hadir' || status === 'Terlaksana') {
+        if (status === 'Selesai' || status === 'Operasi' || status === 'Hadir' || status === 'Terlaksana' || status === 'Aktif') {
           return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHtml(status)}</span>`;
         }
         if (status === 'Pending' || status === 'Cek Hidrolik' || status === 'Izin' || status === 'Terlambat') {
@@ -1223,16 +1442,18 @@
       }
 
       function deleteBtnHtml(type, index) {
+        const lockBadge = appState.isLoggedIn ? '' : '<i data-lucide="lock" class="w-3 h-3 opacity-75"></i>';
         return `
           <button
             type="button"
             data-delete-type="${escapeHtml(type)}"
             data-index="${index}"
             class="delete-item-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#F97316] dark:text-[#FB923C] bg-[#F97316]/10 hover:bg-[#F97316]/20 dark:bg-[#FB923C]/10 dark:hover:bg-[#FB923C]/20 transition-colors"
-            aria-label="Hapus ke Recycle Bin"
+            aria-label="Hapus Data (Khusus Admin)"
           >
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Hapus</span>
+            ${lockBadge}
           </button>
         `;
       }
@@ -1244,6 +1465,7 @@
         if (sourceKey === 'attendances') return `${item.name} (${item.role})`;
         if (sourceKey === 'weathers') return `${item.session}: ${item.condition}`;
         if (sourceKey === 'toolboxes') return `${item.topic} (${item.schedule})`;
+        if (sourceKey === 'projects') return `${item.name} (${item.id})`;
         if (sourceKey.startsWith('pdf:')) return `${item.name} (${item.size})`;
         return 'Item Terhapus';
       }
@@ -1270,6 +1492,8 @@
           return;
         }
 
+        const lockBadge = appState.isLoggedIn ? '' : '<i data-lucide="lock" class="w-3 h-3 opacity-75"></i>';
+
         container.innerHTML = `
           <div class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs p-5 space-y-3">
             <div class="flex items-center justify-between">
@@ -1292,7 +1516,7 @@
                       </a>
                     ` : ''}
                     <button type="button" data-delete-pdf="${escapeHtml(menuId)}" data-pdf-index="${idx}" class="delete-pdf-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#F97316] dark:text-[#FB923C] bg-[#F97316]/10 hover:bg-[#F97316]/20 transition-colors">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus ${lockBadge}
                     </button>
                   </div>
                 </div>
@@ -1300,6 +1524,35 @@
             </div>
           </div>
         `;
+      }
+
+      function renderAdminProjectsList() {
+        const listEl = document.getElementById('adminProjectList');
+        if (!listEl) return;
+
+        listEl.innerHTML = appState.projects.map((prj, idx) => {
+          const isActive = prj.id === appState.activeProjectId;
+          return `
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${isActive ? 'bg-[#3B82F6]/5 dark:bg-[#38BDF8]/5' : ''}">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-[#3B82F6] dark:text-[#38BDF8]">${escapeHtml(prj.id)}</span>
+                  <span class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(prj.name)}</span>
+                  ${isActive ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Aktif di Dashboard</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Lokasi: ${escapeHtml(prj.location)} • Progress: <strong>${escapeHtml(prj.progress)}%</strong></p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${!isActive ? `
+                  <button type="button" data-activate-project="${escapeHtml(prj.id)}" class="activate-project-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">
+                    Jadikan Aktif
+                  </button>
+                ` : ''}
+                ${appState.projects.length > 1 ? deleteBtnHtml('projects', idx) : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       function renderRecycleView() {
@@ -1395,6 +1648,23 @@
 
       function renderActiveModuleData(menuId) {
         if (menuId === 'dashboard') {
+          const activeProject = appState.projects.find((p) => p.id === appState.activeProjectId) || appState.projects[0];
+          const prjCode = document.getElementById('activeProjectCodeBadge');
+          const prjName = document.getElementById('activeProjectName');
+          const prjMeta = document.getElementById('activeProjectMeta');
+          const empCountEl = document.getElementById('dashboardEmployeeCount');
+          const progText = document.getElementById('statTotalProgressText');
+          const progBar = document.getElementById('statTotalProgressBar');
+
+          if (activeProject) {
+            if (prjCode) prjCode.textContent = activeProject.id;
+            if (prjName) prjName.textContent = activeProject.name;
+            if (prjMeta) prjMeta.textContent = `Lokasi: ${activeProject.location} • ${appState.projects.length} Project Terdaftar`;
+            if (progText) progText.textContent = `${activeProject.progress}%`;
+            if (progBar) progBar.style.width = `${activeProject.progress}%`;
+          }
+          if (empCountEl) empCountEl.textContent = `${appState.totalEmployees} Personel`;
+
           const statDaily = document.getElementById('statDailyCount');
           const statToolbox = document.getElementById('statToolboxCount');
           if (statDaily) statDaily.textContent = String(125 + appState.dailyReports.length);
@@ -1477,6 +1747,8 @@
               </tr>
             `).join('');
           }
+          const totalEmpText = document.getElementById('attendanceTotalEmployeesText');
+          if (totalEmpText) totalEmpText.textContent = `${appState.totalEmployees} Personel`;
           const badge = document.getElementById('attendanceSummaryBadge');
           if (badge) {
             const hadirCount = appState.attendances.filter((a) => a.status === 'Hadir').length;
@@ -1529,6 +1801,12 @@
         }
 
         if (menuId === 'pengaturan') {
+          renderAdminProjectsList();
+          const empBadge = document.getElementById('adminEmployeeBadge');
+          const empInput = document.getElementById('settingTotalEmployees');
+          if (empBadge) empBadge.textContent = `${appState.totalEmployees} Karyawan`;
+          if (empInput) empInput.value = String(appState.totalEmployees);
+
           const cfg = appState.siteConfig;
           const bName = document.getElementById('settingBrandName');
           const bSub = document.getElementById('settingBrandSub');
@@ -1579,6 +1857,13 @@
       }
 
       function bindViewInteractions() {
+        const dashboardManageBtn = document.getElementById('dashboardManageSiteBtn');
+        if (dashboardManageBtn) {
+          dashboardManageBtn.addEventListener('click', () => {
+            switchContent('pengaturan');
+          });
+        }
+
         const statusFilterBtns = mainContent.querySelectorAll('.status-filter-btn');
         const filterActive = ['bg-[#3B82F6]', 'dark:bg-[#38BDF8]', 'text-white', 'dark:text-slate-900'];
         const filterInactive = ['bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700'];
@@ -1610,9 +1895,14 @@
           });
         });
 
-        // Hapus Item -> Pindahkan ke Recycle Bin (Khusus Admin)
+        // Hapus Item -> Hanya Admin yang dapat menghapus!
         mainContent.querySelectorAll('.delete-item-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
+            if (!appState.isLoggedIn) {
+              showToast('Hanya Admin yang dapat menghapus data');
+              openLoginModal('Hanya Admin (Meidiansyah) yang dapat menghapus file atau data.');
+              return;
+            }
             const stateKey = btn.getAttribute('data-delete-type');
             const index = parseInt(btn.getAttribute('data-index'), 10);
             if (Array.isArray(appState[stateKey]) && !Number.isNaN(index)) {
@@ -1620,15 +1910,24 @@
               if (removed) {
                 moveToRecycle(stateKey, removed);
               }
+              if (stateKey === 'projects' && !appState.projects.some((p) => p.id === appState.activeProjectId) && appState.projects[0]) {
+                appState.activeProjectId = appState.projects[0].id;
+                saveState();
+              }
               showToast('Dipindahkan ke folder Recycle Bin (Admin)');
               switchContent(currentMenu);
             }
           });
         });
 
-        // Hapus File PDF -> Pindahkan ke Recycle Bin (Khusus Admin)
+        // Hapus File PDF -> Hanya Admin yang dapat menghapus!
         mainContent.querySelectorAll('.delete-pdf-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
+            if (!appState.isLoggedIn) {
+              showToast('Hanya Admin yang dapat menghapus file PDF');
+              openLoginModal('Hanya Admin (Meidiansyah) yang dapat menghapus file PDF.');
+              return;
+            }
             const mod = btn.getAttribute('data-delete-pdf');
             const idx = parseInt(btn.getAttribute('data-pdf-index'), 10);
             if (appState.pdfFiles[mod] && !Number.isNaN(idx)) {
@@ -1641,6 +1940,81 @@
             }
           });
         });
+
+        // Interaksi Manajemen Project & Karyawan (Kelola Website)
+        const addProjectForm = document.getElementById('addProjectForm');
+        if (addProjectForm) {
+          addProjectForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pName = document.getElementById('newProjectName').value.trim();
+            const pLoc = document.getElementById('newProjectLocation').value.trim();
+            const pProg = Math.min(100, Math.max(0, parseInt(document.getElementById('newProjectProgress').value, 10) || 0));
+            const nextId = `PRJ-0${appState.projects.length + 1}`;
+            appState.projects.unshift({
+              id: nextId,
+              name: pName,
+              location: pLoc,
+              progress: pProg,
+              status: 'Aktif',
+            });
+            appState.activeProjectId = nextId;
+            saveState();
+            showToast(`Project "${pName}" ditambahkan & diaktifkan`);
+            switchContent('pengaturan');
+          });
+        }
+
+        mainContent.querySelectorAll('.activate-project-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.activeProjectId = btn.getAttribute('data-activate-project');
+            saveState();
+            showToast('Project aktif di Dashboard diperbarui');
+            switchContent('pengaturan');
+          });
+        });
+
+        const settingTotalEmp = document.getElementById('settingTotalEmployees');
+        const incEmpBtn = document.getElementById('incEmployeeBtn');
+        const decEmpBtn = document.getElementById('decEmployeeBtn');
+        const saveEmpCountBtn = document.getElementById('saveEmployeeCountBtn');
+        if (incEmpBtn && settingTotalEmp) {
+          incEmpBtn.addEventListener('click', () => {
+            settingTotalEmp.value = String((parseInt(settingTotalEmp.value, 10) || 0) + 1);
+          });
+        }
+        if (decEmpBtn && settingTotalEmp) {
+          decEmpBtn.addEventListener('click', () => {
+            settingTotalEmp.value = String(Math.max(1, (parseInt(settingTotalEmp.value, 10) || 1) - 1));
+          });
+        }
+        if (saveEmpCountBtn && settingTotalEmp) {
+          saveEmpCountBtn.addEventListener('click', () => {
+            appState.totalEmployees = Math.max(1, parseInt(settingTotalEmp.value, 10) || 1);
+            saveState();
+            showToast(`Total karyawan diperbarui menjadi ${appState.totalEmployees} personel`);
+            switchContent('pengaturan');
+          });
+        }
+
+        const adminAddEmpForm = document.getElementById('adminAddEmployeeForm');
+        if (adminAddEmpForm) {
+          adminAddEmpForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const empName = document.getElementById('newEmpName').value.trim();
+            const empRole = document.getElementById('newEmpRole').value.trim();
+            const empStatus = document.getElementById('newEmpStatus').value;
+            appState.totalEmployees += 1;
+            appState.attendances.unshift({
+              name: empName,
+              role: empRole,
+              time: empStatus === 'Izin' ? '-' : '08:00 WIB',
+              status: empStatus,
+            });
+            saveState();
+            showToast(`Karyawan "${empName}" ditambahkan (Total: ${appState.totalEmployees})`);
+            switchContent('pengaturan');
+          });
+        }
 
         // Interaksi Recycle Bin (Admin Only)
         const unlockForm = document.getElementById('unlockRecycleForm');
@@ -1779,6 +2153,12 @@
       });
 
       function switchContent(menuId) {
+        if ((menuId === 'recycle' || menuId === 'pengaturan') && !appState.isLoggedIn) {
+          pendingAdminMenu = menuId;
+          openLoginModal('Menu ini khusus Admin (Meidiansyah). Silakan login terlebih dahulu.');
+          return;
+        }
+
         const template = document.getElementById(`tpl-${menuId}`);
         if (!template) return;
         currentMenu = menuId;
@@ -2018,17 +2398,17 @@
           const action = btn.getAttribute('data-action');
           if (action === 'dashboard' || action === 'pengaturan' || action === 'recycle') {
             switchContent(action);
-          } else if (action === 'toggle-lock') {
-            appState.isAdminUnlocked = !appState.isAdminUnlocked;
-            saveState();
-            showToast(appState.isAdminUnlocked ? 'Akses Admin dibuka' : 'Akses Admin dikunci');
-            if (currentMenu === 'recycle') switchContent('recycle');
+          } else if (action === 'login') {
+            openLoginModal();
           } else if (action === 'profil') {
-            showToast(`Profil ${appState.siteConfig.adminName} (${appState.siteConfig.adminRole})`);
-          } else {
+            showToast(appState.isLoggedIn ? `Admin Aktif: ${appState.siteConfig.adminName} (${appState.siteConfig.adminRole})` : 'Mode Pengunjung (Login Admin untuk hapus & kontrol penuh)');
+          } else if (action === 'logout') {
             appState.isLoggedIn = false;
+            if (currentMenu === 'recycle' || currentMenu === 'pengaturan') {
+              currentMenu = 'dashboard';
+            }
             saveState();
-            showToast('Anda telah keluar dari sesi Admin');
+            showToast('Kembali ke mode akses publik');
             updateAuthView();
           }
         });
@@ -2043,7 +2423,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toastEl.classList.add('hidden');
-        }, 2200);
+        }, 2400);
       }
 
       // === 8. Jam & Tanggal Aktif WIB (Asia/Jakarta) ===
@@ -2079,8 +2459,7 @@
       clearInterval(wibClockTimer);
       wibClockTimer = setInterval(updateWIBDateTime, 1000);
 
-      // Inisialisasi Tampilan Awal (Login Screen atau Dashboard jika sudah login)
-      applySiteIdentity();
+      // Inisialisasi Tampilan Awal (Terbuka untuk Publik, Hapus & Kontrol Penuh Khusus Admin)
       updateAuthView();
     });
   </script>
