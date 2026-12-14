@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://muhamadmeidiansyah.github.io/Project/sitemap.xml
