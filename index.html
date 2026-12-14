@@ -491,7 +491,7 @@
         </div>
 
         <!-- Input Tersembunyi untuk Upload File PDF -->
-        <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+        <input id="pdfFileInput" type="file" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,image/*" class="hidden" />
 
         <!-- Kontainer Konten Dinamis (Diisi oleh JS dari <template>) -->
         <div id="mainContent" class="content-fade space-y-6"></div>
@@ -762,7 +762,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-400">Catatan progres harian pekerjaan sipil, struktur, dan lapangan.</p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-upload-module="daily-report" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF
+            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
           </button>
           <button type="button" data-add-type="daily-report" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Buat Daily Report
@@ -802,7 +802,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-400">Monitoring jam operasi, operator, dan pemakaian bahan bakar alat berat.</p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-upload-module="timesheet" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF
+            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
           </button>
           <button type="button" data-add-type="timesheet" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Timesheet
@@ -857,7 +857,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-400">Rekap kehadiran harian tim proyek dan petugas K3 MeidiansyahProject.</p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-upload-module="attendance" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF
+            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
           </button>
           <button type="button" data-add-type="attendance" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Absensi
@@ -903,7 +903,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-400">Catatan kondisi cuaca lapangan per sesi untuk keselamatan operasional.</p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-upload-module="weather" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF
+            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
           </button>
           <button type="button" data-add-type="weather" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Report Weather
@@ -925,7 +925,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-400">Agenda dan dokumentasi pengarahan keselamatan kerja (K3) sebelum mulai shift.</p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-upload-module="toolbox" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF
+            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
           </button>
           <button type="button" data-add-type="toolbox" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah ToolBox Meeting

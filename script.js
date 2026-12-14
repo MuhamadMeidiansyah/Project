@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         weathers: 'Report Weather',
         toolboxes: 'ToolBox Meeting',
         projects: 'Project Website',
-        pdf_files: 'Dokumen PDF',
+        pdf_files: 'Lampiran File',
       };
 
       let activeStatus = 'Semua';
@@ -402,6 +402,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         return 'Item Terhapus';
       }
 
+      function getAttachmentMeta(fileName) {
+        const lower = String(fileName || '').toLowerCase();
+        if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) {
+          return { type: 'Foto', icon: 'image', badgeCls: 'bg-purple-500/15 text-purple-700 dark:text-purple-300', btnText: 'Lihat Foto', isImage: true };
+        }
+        if (/\.(xlsx|xls|csv)$/.test(lower)) {
+          return { type: 'Excel', icon: 'file-spreadsheet', badgeCls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', btnText: 'Download Excel', isImage: false };
+        }
+        return { type: 'PDF', icon: 'file-text', badgeCls: 'bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C]', btnText: 'Lihat PDF', isImage: false };
+      }
+
       function renderPdfAttachments(menuId) {
         const container = mainContent.querySelector('.pdf-attachments-container');
         if (!container) return;
@@ -414,26 +425,38 @@ document.addEventListener('DOMContentLoaded', async () => {
         container.innerHTML = `
           <div class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs p-5 space-y-3">
             <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <i data-lucide="file-text" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i>
-              Dokumen PDF Terlampir (${files.length})
+              <i data-lucide="paperclip" class="w-4 h-4 text-[#3B82F6] dark:text-[#38BDF8]"></i>
+              Lampiran File (${files.length})
             </h3>
             <div class="divide-y divide-slate-100 dark:divide-slate-700/60">
-              ${files.map((file) => `
-                <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(file.file_name)}</p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(file.file_size)} • Diunggah ${escapeHtml(file.uploaded_at)}</p>
+              ${files.map((file) => {
+                const meta = getAttachmentMeta(file.file_name);
+                const thumb = meta.isImage
+                  ? `<img src="${escapeHtml(file.public_url)}" alt="${escapeHtml(file.file_name)}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
+                  : `<div class="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0"><i data-lucide="${meta.icon}" class="w-5 h-5 text-slate-600 dark:text-slate-300"></i></div>`;
+                return `
+                  <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${thumb}
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${meta.badgeCls}">${meta.type}</span>
+                          <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(file.file_name)}</p>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(file.file_size)} • Diunggah ${escapeHtml(file.uploaded_at)}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <a href="${escapeHtml(file.public_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> ${meta.btnText}
+                      </a>
+                      <button type="button" data-delete-pdf-id="${escapeHtml(file.id)}" class="delete-pdf-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#F97316] dark:text-[#FB923C] bg-[#F97316]/10 hover:bg-[#F97316]/20 transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus ${lockBadge}
+                      </button>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <a href="${escapeHtml(file.public_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">
-                      <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Lihat PDF
-                    </a>
-                    <button type="button" data-delete-pdf-id="${escapeHtml(file.id)}" class="delete-pdf-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#F97316] dark:text-[#FB923C] bg-[#F97316]/10 hover:bg-[#F97316]/20 transition-colors">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus ${lockBadge}
-                    </button>
-                  </div>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -1184,9 +1207,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const file = e.target.files && e.target.files[0];
         if (!file || !activeUploadModule || !sb) return;
 
-        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-        if (!isPdf) {
-          showToast('Hanya file berformat PDF (.pdf) yang diperbolehkan');
+        const lowerName = file.name.toLowerCase();
+        const isAllowed = /\.(pdf|xlsx|xls|csv|jpg|jpeg|png|webp)$/.test(lowerName)
+          || file.type === 'application/pdf'
+          || file.type.startsWith('image/')
+          || file.type.includes('spreadsheet')
+          || file.type.includes('excel')
+          || file.type === 'text/csv';
+        if (!isAllowed) {
+          showToast('Format didukung: PDF (.pdf), Excel (.xlsx/.xls/.csv), atau Foto (.jpg/.png/.webp)');
           return;
         }
 
@@ -1194,12 +1223,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const storagePath = `${activeUploadModule}/${Date.now()}_${safeName}`;
         const { error: uploadErr } = await sb.storage.from(PDF_BUCKET).upload(storagePath, file, {
-          contentType: 'application/pdf',
+          contentType: file.type || 'application/octet-stream',
           upsert: false,
         });
 
         if (uploadErr) {
-          showToast('Gagal upload PDF: ' + uploadErr.message);
+          showToast('Gagal upload file: ' + uploadErr.message);
           return;
         }
 
@@ -1219,7 +1248,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         await loadAllFromSupabase();
-        showToast(`PDF "${file.name}" berhasil disimpan di cloud`);
+        showToast(`File "${file.name}" berhasil disimpan di cloud`);
         switchContent(currentMenu);
       });
 
