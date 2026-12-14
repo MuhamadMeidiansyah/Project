@@ -539,21 +539,26 @@
   <template id="tpl-dashboard">
     <div class="space-y-6">
       <!-- INFO PROJECT AKTIF & JUMLAH KARYAWAN -->
-      <section class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex items-start sm:items-center gap-3.5">
+      <section class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <button type="button" id="activeProjectCardBtn" class="group flex items-start sm:items-center gap-3.5 text-left rounded-xl p-1.5 -m-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex-1 min-w-0">
           <div class="w-11 h-11 rounded-xl bg-[#1B264F] dark:bg-[#38BDF8]/15 text-white dark:text-[#38BDF8] flex items-center justify-center shrink-0">
             <i data-lucide="briefcase" class="w-5 h-5"></i>
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-[#3B82F6] dark:text-[#38BDF8]">Project Aktif</span>
               <span id="activeProjectCodeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">PRJ-01</span>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#3B82F6] dark:text-[#38BDF8] group-hover:underline">
+                <span>Buka Rincian Project</span>
+                <i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </span>
             </div>
-            <h2 id="activeProjectName" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5">Pembangunan Infrastruktur Jalan &amp; Drainase Sektor A-B</h2>
-            <p id="activeProjectMeta" class="text-xs text-slate-500 dark:text-slate-400">Lokasi: Jawa Barat • 2 Project Terdaftar</p>
+            <h2 id="activeProjectName" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate">Pembangunan Infrastruktur Jalan &amp; Drainase Sektor A-B</h2>
+            <p id="activeProjectMeta" class="text-xs text-slate-500 dark:text-slate-400">Lokasi: Jawa Barat • Klik untuk buka Daily Report, TBM, Timesheet, Absensi &amp; Cuaca project ini</p>
           </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
+        </button>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <select id="dashboardProjectSwitcher" aria-label="Pilih Project" class="px-3 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"></select>
           <div class="px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/70">
             <span class="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Karyawan</span>
             <span id="dashboardEmployeeCount" class="text-sm font-bold text-slate-900 dark:text-white">48 Personel</span>
@@ -565,8 +570,8 @@
         </div>
       </section>
 
-      <!-- BARIS STATISTIK: 4 KARTU RINGKASAN -->
-      <section aria-label="Ringkasan Statistik" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <!-- BARIS STATISTIK: 3 KARTU RINGKASAN -->
+      <section aria-label="Ringkasan Statistik" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
         <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs hover:shadow-md transition-all">
           <div class="flex items-start justify-between">
             <div>
@@ -599,21 +604,6 @@
           </div>
         </div>
 
-        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-orange-200/80 dark:border-[#FB923C]/30 shadow-xs hover:shadow-md transition-all">
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Pengaduan Baru</p>
-              <p class="text-2xl sm:text-3xl font-bold text-[#F97316] dark:text-[#FB923C] mt-2">7</p>
-            </div>
-            <div class="w-11 h-11 rounded-xl bg-[#F97316]/15 dark:bg-[#FB923C]/15 text-[#F97316] dark:text-[#FB923C] flex items-center justify-center shrink-0">
-              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-            </div>
-          </div>
-          <div class="mt-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span class="font-semibold text-[#F97316] dark:text-[#FB923C]">3 Urgen</span>
-            <span>perlu tindak lanjut</span>
-          </div>
-        </div>
 
         <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs hover:shadow-md transition-all">
           <div class="flex items-start justify-between">
@@ -667,6 +657,100 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Coba ubah kata kunci pencarian atau pilih filter status lainnya.</p>
           </div>
         </div>
+      </section>
+    </div>
+  </template>
+
+  <!-- 1B. TEMPLATE: RINCIAN PROJECT SPESIFIK -->
+  <template id="tpl-project-detail">
+    <div class="space-y-6">
+      <section class="bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-[#1B264F] dark:bg-[#38BDF8]/15 text-white dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+            <i data-lucide="folder-kanban" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="detailProjectCodeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#3B82F6]/15 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">PRJ-01</span>
+              <span id="detailProjectProgressBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Progress: 0%</span>
+            </div>
+            <h2 id="detailProjectName" class="text-lg font-bold text-slate-900 dark:text-white mt-1">Nama Project</h2>
+            <p id="detailProjectMeta" class="text-xs text-slate-500 dark:text-slate-400">Lokasi: -</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <select id="projectDetailSwitcher" aria-label="Pindah Project" class="px-3 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"></select>
+          <button type="button" id="backToDashboardBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Dashboard</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5 MODUL SPESIFIK PROJECT -->
+      <section aria-label="Modul Operasional Project" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <button type="button" data-open-module="daily-report" class="project-module-card text-left bg-white dark:bg-[#1E293B] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#3B82F6] dark:hover:border-[#38BDF8] shadow-xs transition-all">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] flex items-center justify-center"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-3">Daily Report</p>
+          <p id="detailCountDaily" class="text-xl font-bold text-slate-900 dark:text-white mt-1">0</p>
+        </button>
+
+        <button type="button" data-open-module="toolbox" class="project-module-card text-left bg-white dark:bg-[#1E293B] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/70 hover:border-emerald-500 shadow-xs transition-all">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="hard-hat" class="w-4 h-4"></i></span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-3">ToolBox Meeting</p>
+          <p id="detailCountToolbox" class="text-xl font-bold text-slate-900 dark:text-white mt-1">0</p>
+        </button>
+
+        <button type="button" data-open-module="timesheet" class="project-module-card text-left bg-white dark:bg-[#1E293B] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#3B82F6] dark:hover:border-[#38BDF8] shadow-xs transition-all">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] flex items-center justify-center"><i data-lucide="truck" class="w-4 h-4"></i></span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-3">Timesheet</p>
+          <p id="detailCountTimesheet" class="text-xl font-bold text-slate-900 dark:text-white mt-1">0</p>
+        </button>
+
+        <button type="button" data-open-module="attendance" class="project-module-card text-left bg-white dark:bg-[#1E293B] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/70 hover:border-emerald-500 shadow-xs transition-all">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-3">Attendance List</p>
+          <p id="detailCountAttendance" class="text-xl font-bold text-slate-900 dark:text-white mt-1">0</p>
+        </button>
+
+        <button type="button" data-open-module="weather" class="project-module-card text-left bg-white dark:bg-[#1E293B] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#F97316] shadow-xs transition-all">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C] flex items-center justify-center"><i data-lucide="cloud-sun" class="w-4 h-4"></i></span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-3">Report Weather</p>
+          <p id="detailCountWeather" class="text-xl font-bold text-slate-900 dark:text-white mt-1">0</p>
+        </button>
+      </section>
+
+      <!-- TAB RINGKASAN DATA PROJECT INI -->
+      <section class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" id="projectDetailTabs">
+            <button type="button" data-detail-tab="daily-report" class="detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#3B82F6] text-white">Daily Report</button>
+            <button type="button" data-detail-tab="toolbox" class="detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">ToolBox Meeting</button>
+            <button type="button" data-detail-tab="timesheet" class="detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Timesheet</button>
+            <button type="button" data-detail-tab="attendance" class="detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Attendance List</button>
+            <button type="button" data-detail-tab="weather" class="detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Report Weather</button>
+          </div>
+          <button type="button" id="detailOpenActiveModuleBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Kelola / Input di Halaman Modul</span>
+          </button>
+        </div>
+        <div id="projectDetailTabContent" class="p-4 sm:p-5"></div>
       </section>
     </div>
   </template>

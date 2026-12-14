@@ -304,7 +304,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const inactiveNavClasses = ['text-slate-300', 'hover:text-white', 'hover:bg-white/10', 'dark:hover:bg-slate-700/50'];
 
       const pageMeta = {
-        'dashboard': { title: 'Dashboard Overview', subtitle: 'Pantau ringkasan operasional, pengaduan, dan progres laporan lapangan MeidiansyahProject.' },
+        'dashboard': { title: 'Dashboard Overview', subtitle: 'Pantau ringkasan operasional dan progres laporan lapangan MeidiansyahProject.' },
+        'project-detail': { title: 'Rincian Operasional Project', subtitle: 'Daily Report, ToolBox Meeting, Timesheet, Attendance List & Report Weather khusus project terpilih.' },
         'daily-report': { title: 'Daily Report', subtitle: 'Arsip dan pemantauan laporan harian pekerjaan proyek di lapangan.' },
         'timesheet': { title: 'Timesheet Heavy Equipment', subtitle: 'Catatan jam kerja, operator, dan konsumsi BBM alat berat.' },
         'attendance': { title: 'Attendance List', subtitle: 'Daftar kehadiran harian tim proyek dan petugas K3.' },
@@ -326,6 +327,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
 
       let activeStatus = 'Semua';
+      let activeDetailTab = 'daily-report';
+
+      function getActiveProject() {
+        return appState.projects.find((p) => p.code === appState.activeProjectId) || appState.projects[0] || { code: 'PRJ-01', name: 'Project Utama', location: '-', progress: 0 };
+      }
+
+      function filterByProject(items) {
+        const code = (getActiveProject() && getActiveProject().code) || appState.activeProjectId || 'PRJ-01';
+        return (items || []).filter((item) => (item.project_code || 'PRJ-01') === code);
+      }
+
+      function populateProjectSwitcher(selectEl) {
+        if (!selectEl) return;
+        const activeCode = (getActiveProject() && getActiveProject().code) || appState.activeProjectId;
+        selectEl.innerHTML = appState.projects.map((p) => `
+          <option value="${escapeHtml(p.code)}" ${p.code === activeCode ? 'selected' : ''}>${escapeHtml(p.code)} — ${escapeHtml(p.name)}</option>
+        `).join('');
+      }
 
       function escapeHtml(text) {
         const div = document.createElement('div');
@@ -386,7 +405,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       function renderPdfAttachments(menuId) {
         const container = mainContent.querySelector('.pdf-attachments-container');
         if (!container) return;
-        const files = appState.pdfFiles[menuId] || [];
+        const files = filterByProject(appState.pdfFiles[menuId] || []);
         if (files.length === 0) {
           container.innerHTML = '';
           return;
@@ -435,7 +454,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Lokasi: ${escapeHtml(prj.location)} • Progress: <strong>${escapeHtml(prj.progress)}%</strong></p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" data-open-project="${escapeHtml(prj.code)}" class="open-project-detail-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-80">Buka Rincian</button>
                 ${!isActive ? `<button type="button" data-activate-project="${escapeHtml(prj.code)}" class="activate-project-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">Jadikan Aktif</button>` : ''}
                 ${appState.projects.length > 1 ? deleteBtnHtml('projects', prj.id) : ''}
               </div>
@@ -521,9 +541,67 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
       }
 
+      function renderProjectDetailTab(tabId) {
+        activeDetailTab = tabId || 'daily-report';
+        const activeProject = getActiveProject();
+        const tabContainer = document.getElementById('projectDetailTabContent');
+        if (!tabContainer) return;
+
+        document.querySelectorAll('.detail-tab-btn').forEach((btn) => {
+          const isOn = btn.getAttribute('data-detail-tab') === activeDetailTab;
+          btn.className = isOn
+            ? 'detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#3B82F6] text-white'
+            : 'detail-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        });
+
+        let rowsHtml = '';
+        if (activeDetailTab === 'daily-report') {
+          const items = filterByProject(appState.dailyReports);
+          rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.code)} — ${escapeHtml(r.description)}</p><p class="text-xs text-slate-500">${escapeHtml(r.supervisor)} • ${escapeHtml(r.date_label)}</p></div>
+              ${statusBadgeHtml(r.status)}
+            </div>`).join('')}</div>` : '';
+        } else if (activeDetailTab === 'toolbox') {
+          const items = filterByProject(appState.toolboxes);
+          rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.topic)}</p><p class="text-xs text-slate-500">${escapeHtml(r.speaker)} • ${escapeHtml(r.participants)} • ${escapeHtml(r.schedule_label)}</p></div>
+              ${statusBadgeHtml(r.status)}
+            </div>`).join('')}</div>` : '';
+        } else if (activeDetailTab === 'timesheet') {
+          const items = filterByProject(appState.timesheets);
+          rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.unit)} (${escapeHtml(r.operator)})</p><p class="text-xs text-slate-500">${escapeHtml(r.hours)} Jam • BBM ${escapeHtml(r.fuel)} L</p></div>
+              ${statusBadgeHtml(r.condition)}
+            </div>`).join('')}</div>` : '';
+        } else if (activeDetailTab === 'attendance') {
+          const items = filterByProject(appState.attendances);
+          rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.name)}</p><p class="text-xs text-slate-500">${escapeHtml(r.role)} • Masuk: ${escapeHtml(r.time_in)}</p></div>
+              ${statusBadgeHtml(r.status)}
+            </div>`).join('')}</div>` : '';
+        } else if (activeDetailTab === 'weather') {
+          const items = filterByProject(appState.weathers);
+          rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.session_label)} — ${escapeHtml(r.condition)}</p><p class="text-xs text-slate-500">${escapeHtml(r.detail)}</p></div>
+            </div>`).join('')}</div>` : '';
+        }
+
+        const pdfs = filterByProject(appState.pdfFiles[activeDetailTab] || []);
+        const pdfNote = pdfs.length ? `<p class="mt-3 text-xs text-[#3B82F6] dark:text-[#38BDF8] font-medium">${pdfs.length} dokumen PDF terlampir di modul ini untuk ${escapeHtml(activeProject.code)}.</p>` : '';
+
+        tabContainer.innerHTML = rowsHtml
+          ? rowsHtml + pdfNote
+          : `<div class="py-8 text-center"><p class="text-sm text-slate-500 dark:text-slate-400">Belum ada data di modul ini untuk <strong>${escapeHtml(activeProject.name)}</strong> (${escapeHtml(activeProject.code)}). Klik <strong>Kelola / Input di Halaman Modul</strong> untuk mulai mengisi.</p></div>`;
+      }
+
       function renderActiveModuleData(menuId) {
         if (menuId === 'dashboard') {
-          const activeProject = appState.projects.find((p) => p.code === appState.activeProjectId) || appState.projects[0];
+          const activeProject = getActiveProject();
           const prjCode = document.getElementById('activeProjectCodeBadge');
           const prjName = document.getElementById('activeProjectName');
           const prjMeta = document.getElementById('activeProjectMeta');
@@ -531,23 +609,29 @@ document.addEventListener('DOMContentLoaded', async () => {
           const progText = document.getElementById('statTotalProgressText');
           const progBar = document.getElementById('statTotalProgressBar');
 
+          populateProjectSwitcher(document.getElementById('dashboardProjectSwitcher'));
+
           if (activeProject) {
             if (prjCode) prjCode.textContent = activeProject.code;
             if (prjName) prjName.textContent = activeProject.name;
-            if (prjMeta) prjMeta.textContent = `Lokasi: ${activeProject.location} • ${appState.projects.length} Project Terdaftar`;
+            if (prjMeta) prjMeta.textContent = `Lokasi: ${activeProject.location} • Klik untuk buka rincian Daily Report, TBM, Timesheet, Absensi & Cuaca`;
             if (progText) progText.textContent = `${activeProject.progress}%`;
             if (progBar) progBar.style.width = `${activeProject.progress}%`;
           }
           if (empCountEl) empCountEl.textContent = `${appState.totalEmployees} Personel`;
 
+          const projDaily = filterByProject(appState.dailyReports);
+          const projToolbox = filterByProject(appState.toolboxes);
+          const projDash = filterByProject(appState.dashboardProgress);
+
           const statDaily = document.getElementById('statDailyCount');
           const statToolbox = document.getElementById('statToolboxCount');
-          if (statDaily) statDaily.textContent = String(125 + appState.dailyReports.length);
-          if (statToolbox) statToolbox.textContent = String(40 + appState.toolboxes.length);
+          if (statDaily) statDaily.textContent = String(projDaily.length);
+          if (statToolbox) statToolbox.textContent = String(projToolbox.length);
 
           const reportBody = document.getElementById('reportTableBody');
           if (reportBody) {
-            reportBody.innerHTML = appState.dashboardProgress.map((item) => `
+            reportBody.innerHTML = projDash.map((item) => `
               <tr class="searchable-row report-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors" data-status="${escapeHtml(item.status)}">
                 <td class="py-4 px-5">
                   <p class="font-medium text-slate-900 dark:text-white">${escapeHtml(item.daily_title)}</p>
@@ -568,7 +652,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (menuId === 'daily-report') {
           const tbody = document.getElementById('dailyReportListBody');
           if (tbody) {
-            tbody.innerHTML = appState.dailyReports.map((item) => `
+            tbody.innerHTML = filterByProject(appState.dailyReports).map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-mono text-xs text-[#3B82F6] dark:text-[#38BDF8]">${escapeHtml(item.code)}</td>
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.description)}</td>
@@ -584,7 +668,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (menuId === 'timesheet') {
           const tbody = document.getElementById('timesheetListBody');
           if (tbody) {
-            tbody.innerHTML = appState.timesheets.map((item) => `
+            tbody.innerHTML = filterByProject(appState.timesheets).map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.unit)}</td>
                 <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.operator)}</td>
@@ -598,13 +682,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           const totalUnits = document.getElementById('timesheetTotalUnits');
           const totalHours = document.getElementById('timesheetTotalHours');
           const serviceUnits = document.getElementById('timesheetServiceUnits');
-          if (totalUnits) totalUnits.textContent = `${appState.timesheets.length} Unit`;
+          const projTs = filterByProject(appState.timesheets);
+          if (totalUnits) totalUnits.textContent = `${projTs.length} Unit`;
           if (totalHours) {
-            const sum = appState.timesheets.reduce((acc, t) => acc + Number(t.hours || 0), 0);
+            const sum = projTs.reduce((acc, t) => acc + Number(t.hours || 0), 0);
             totalHours.textContent = `${sum.toFixed(1)} Jam`;
           }
           if (serviceUnits) {
-            const srv = appState.timesheets.filter((t) => t.condition !== 'Operasi').length;
+            const srv = projTs.filter((t) => t.condition !== 'Operasi').length;
             serviceUnits.textContent = `${srv} Unit`;
           }
         }
@@ -612,7 +697,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (menuId === 'attendance') {
           const tbody = document.getElementById('attendanceListBody');
           if (tbody) {
-            tbody.innerHTML = appState.attendances.map((item) => `
+            tbody.innerHTML = filterByProject(appState.attendances).map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.name)}</td>
                 <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.role)}</td>
@@ -626,15 +711,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (totalEmpText) totalEmpText.textContent = `${appState.totalEmployees} Personel`;
           const badge = document.getElementById('attendanceSummaryBadge');
           if (badge) {
-            const hadirCount = appState.attendances.filter((a) => a.status === 'Hadir').length;
-            badge.textContent = `${hadirCount} / ${appState.attendances.length} Hadir`;
+            const projAtt = filterByProject(appState.attendances);
+            const hadirCount = projAtt.filter((a) => a.status === 'Hadir').length;
+            badge.textContent = `${hadirCount} / ${projAtt.length} Hadir`;
           }
         }
 
         if (menuId === 'weather') {
           const grid = document.getElementById('weatherGrid');
           if (grid) {
-            grid.innerHTML = appState.weathers.map((item) => `
+            grid.innerHTML = filterByProject(appState.weathers).map((item) => `
               <div class="searchable-row bg-white dark:bg-[#1E293B] rounded-2xl p-5 border ${item.urgent ? 'border-orange-200/80 dark:border-[#FB923C]/30' : 'border-slate-200/80 dark:border-slate-700/70'} shadow-xs flex flex-col justify-between gap-4">
                 <div>
                   <div class="flex items-center justify-between">
@@ -655,7 +741,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (menuId === 'toolbox') {
           const grid = document.getElementById('toolboxGrid');
           if (grid) {
-            grid.innerHTML = appState.toolboxes.map((item) => `
+            grid.innerHTML = filterByProject(appState.toolboxes).map((item) => `
               <div class="searchable-row bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs space-y-3">
                 <div class="flex items-center justify-between">
                   ${statusBadgeHtml(item.status)}
@@ -669,6 +755,38 @@ document.addEventListener('DOMContentLoaded', async () => {
               </div>
             `).join('');
           }
+        }
+
+        if (menuId === 'project-detail') {
+          const activeProject = getActiveProject();
+          const dCode = document.getElementById('detailProjectCodeBadge');
+          const dProg = document.getElementById('detailProjectProgressBadge');
+          const dName = document.getElementById('detailProjectName');
+          const dMeta = document.getElementById('detailProjectMeta');
+          if (dCode) dCode.textContent = activeProject.code;
+          if (dProg) dProg.textContent = `Progress: ${activeProject.progress}%`;
+          if (dName) dName.textContent = activeProject.name;
+          if (dMeta) dMeta.textContent = `Lokasi: ${activeProject.location} • Data & laporan di bawah ini khusus untuk ${activeProject.code}`;
+          populateProjectSwitcher(document.getElementById('projectDetailSwitcher'));
+
+          const pDaily = filterByProject(appState.dailyReports);
+          const pToolbox = filterByProject(appState.toolboxes);
+          const pTs = filterByProject(appState.timesheets);
+          const pAtt = filterByProject(appState.attendances);
+          const pWeather = filterByProject(appState.weathers);
+
+          const cDaily = document.getElementById('detailCountDaily');
+          const cTbm = document.getElementById('detailCountToolbox');
+          const cTs = document.getElementById('detailCountTimesheet');
+          const cAtt = document.getElementById('detailCountAttendance');
+          const cWea = document.getElementById('detailCountWeather');
+          if (cDaily) cDaily.textContent = String(pDaily.length);
+          if (cTbm) cTbm.textContent = String(pToolbox.length);
+          if (cTs) cTs.textContent = String(pTs.length);
+          if (cAtt) cAtt.textContent = String(pAtt.length);
+          if (cWea) cWea.textContent = String(pWeather.length);
+
+          renderProjectDetailTab(activeDetailTab);
         }
 
         if (menuId === 'recycle') renderRecycleView();
@@ -849,7 +967,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const pName = document.getElementById('newProjectName').value.trim();
             const pLoc = document.getElementById('newProjectLocation').value.trim();
             const pProg = Math.min(100, Math.max(0, parseInt(document.getElementById('newProjectProgress').value, 10) || 0));
-            const nextCode = `PRJ-0${appState.projects.length + 1}`;
+            const maxNum = appState.projects.reduce((mx, p) => {
+              const m = String(p.code || '').match(/(\d+)$/);
+              return Math.max(mx, m ? parseInt(m[1], 10) : 0);
+            }, 0);
+            const nextCode = `PRJ-${String(maxNum + 1).padStart(2, '0')}`;
             const { error } = await sb.from('projects').insert({ code: nextCode, name: pName, location: pLoc, progress: pProg, status: 'Aktif' });
             if (error) {
               showToast('Gagal menambah project: ' + error.message);
@@ -857,10 +979,63 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             await sb.from('site_config').update({ active_project_id: nextCode }).eq('id', 1);
             await loadAllFromSupabase();
-            showToast(`Project "${pName}" ditambahkan & diaktifkan`);
-            switchContent('pengaturan');
+            appState.activeProjectId = nextCode;
+            showToast(`Project "${pName}" dibuat — membuka rincian modul project`);
+            switchContent('project-detail');
           });
         }
+
+        const activePrjCardBtn = document.getElementById('activeProjectCardBtn');
+        if (activePrjCardBtn) {
+          activePrjCardBtn.addEventListener('click', () => switchContent('project-detail'));
+        }
+
+        const dashSwitcher = document.getElementById('dashboardProjectSwitcher');
+        if (dashSwitcher) {
+          dashSwitcher.addEventListener('change', async () => {
+            appState.activeProjectId = dashSwitcher.value;
+            if (appState.isLoggedIn && sb) {
+              await sb.from('site_config').update({ active_project_id: dashSwitcher.value }).eq('id', 1);
+            }
+            switchContent('dashboard');
+          });
+        }
+
+        const detailSwitcher = document.getElementById('projectDetailSwitcher');
+        if (detailSwitcher) {
+          detailSwitcher.addEventListener('change', async () => {
+            appState.activeProjectId = detailSwitcher.value;
+            if (appState.isLoggedIn && sb) {
+              await sb.from('site_config').update({ active_project_id: detailSwitcher.value }).eq('id', 1);
+            }
+            switchContent('project-detail');
+          });
+        }
+
+        const backToDashBtn = document.getElementById('backToDashboardBtn');
+        if (backToDashBtn) {
+          backToDashBtn.addEventListener('click', () => switchContent('dashboard'));
+        }
+
+        mainContent.querySelectorAll('.project-module-card').forEach((card) => {
+          card.addEventListener('click', () => switchContent(card.getAttribute('data-open-module')));
+        });
+
+        mainContent.querySelectorAll('.detail-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => renderProjectDetailTab(btn.getAttribute('data-detail-tab')));
+        });
+
+        const detailOpenModBtn = document.getElementById('detailOpenActiveModuleBtn');
+        if (detailOpenModBtn) {
+          detailOpenModBtn.addEventListener('click', () => switchContent(activeDetailTab || 'daily-report'));
+        }
+
+        mainContent.querySelectorAll('.open-project-detail-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.activeProjectId = btn.getAttribute('data-open-project');
+            switchContent('project-detail');
+          });
+        });
 
         mainContent.querySelectorAll('.activate-project-btn').forEach((btn) => {
           btn.addEventListener('click', async () => {
@@ -1034,6 +1209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
         await sb.from('pdf_files').insert({
+          project_code: (getActiveProject() && getActiveProject().code) || appState.activeProjectId || 'PRJ-01',
           module_id: activeUploadModule,
           file_name: file.name,
           file_size: sizeText,
@@ -1065,8 +1241,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const meta = pageMeta[menuId] || pageMeta.dashboard;
+        const proj = getActiveProject();
         pageTitle.textContent = meta.title;
-        pageSubtitle.textContent = meta.subtitle;
+        pageSubtitle.textContent = ['daily-report', 'timesheet', 'attendance', 'weather', 'toolbox'].includes(menuId) && proj
+          ? `[${proj.code} • ${proj.name}] ${meta.subtitle}`
+          : meta.subtitle;
 
         activeStatus = 'Semua';
         mainContent.classList.remove('content-fade');
@@ -1197,9 +1376,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           hour12: false,
         }).format(now).replace(/\./g, ':');
 
+        const activeProjCode = (getActiveProject() && getActiveProject().code) || appState.activeProjectId || 'PRJ-01';
         let res;
         if (activeAddType === 'daily-report') {
           res = await sb.from('daily_reports').insert({
+            project_code: activeProjCode,
             code: fd.get('code'),
             description: fd.get('desc'),
             supervisor: fd.get('supervisor'),
@@ -1208,6 +1389,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         } else if (activeAddType === 'timesheet') {
           res = await sb.from('timesheets').insert({
+            project_code: activeProjCode,
             unit: fd.get('unit'),
             operator: fd.get('operator'),
             hours: parseFloat(fd.get('hours')) || 0,
@@ -1216,6 +1398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         } else if (activeAddType === 'attendance') {
           res = await sb.from('attendances').insert({
+            project_code: activeProjCode,
             name: fd.get('name'),
             role: fd.get('role'),
             time_in: fd.get('status') === 'Izin' ? '-' : fd.get('time'),
@@ -1225,6 +1408,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const cond = fd.get('condition');
           const isRain = cond.toLowerCase().includes('hujan');
           res = await sb.from('weathers').insert({
+            project_code: activeProjCode,
             session_label: fd.get('session'),
             condition: cond,
             detail: fd.get('detail'),
@@ -1233,6 +1417,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         } else if (activeAddType === 'toolbox') {
           res = await sb.from('toolboxes').insert({
+            project_code: activeProjCode,
             status: fd.get('status'),
             schedule_label: `${shortDate} • ${shortTime} WIB`,
             topic: fd.get('topic'),
