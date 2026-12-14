@@ -51,7 +51,7 @@
   <!-- Supabase JS Client via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body class="bg-[#F4F7FA] text-slate-800 dark:bg-[#0F172A] dark:text-slate-100 font-sans antialiased transition-colors duration-200">
 
@@ -503,7 +503,7 @@
         <!-- Input Tersembunyi untuk Upload File PDF -->
 
         <!-- Kontainer Konten Dinamis (Diisi oleh JS dari <template>) -->
-        <div id="mainContent" class="content-fade space-y-6"></div>
+        <div id="mainContent" class="content-fade space-y-6 pb-20 md:pb-0"></div>
 
       </main>
     </div>
@@ -591,21 +591,30 @@
         </div>
       </section>
 
-      <!-- BARIS STATISTIK: 3 KARTU RINGKASAN -->
-      <section aria-label="Ringkasan Statistik" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+      <!-- KARTU PILIHAN SEMUA PROJECT -->
+      <section aria-label="Daftar Semua Project" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Pilih Project</h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Klik kartu project untuk membuka laporan &amp; file</span>
+        </div>
+        <div id="dashboardProjectsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- BARIS STATISTIK: 2 KARTU RINGKASAN (TANPA TOTAL PROGRESS) -->
+      <section aria-label="Ringkasan Statistik" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
         <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs hover:shadow-md transition-all">
           <div class="flex items-start justify-between">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Report</p>
-              <p id="statDailyCount" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">128</p>
+              <p id="statDailyCount" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">0</p>
             </div>
             <div class="w-11 h-11 rounded-xl bg-[#3B82F6]/10 dark:bg-[#38BDF8]/15 text-[#3B82F6] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
               <i data-lucide="file-text" class="w-5 h-5"></i>
             </div>
           </div>
           <div class="mt-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span class="font-semibold text-[#3B82F6] dark:text-[#38BDF8]">+12%</span>
-            <span>laporan minggu ini</span>
+            <span class="font-semibold text-[#3B82F6] dark:text-[#38BDF8]">Laporan Harian</span>
+            <span>pada project aktif</span>
           </div>
         </div>
 
@@ -613,35 +622,29 @@
           <div class="flex items-start justify-between">
             <div>
               <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">ToolBox Meeting</p>
-              <p id="statToolboxCount" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">42</p>
+              <p id="statToolboxCount" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">0</p>
             </div>
             <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <i data-lucide="hard-hat" class="w-5 h-5"></i>
             </div>
           </div>
           <div class="mt-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span class="font-semibold text-emerald-600 dark:text-emerald-400">96%</span>
-            <span>kehadiran tim K3</span>
+            <span class="font-semibold text-emerald-600 dark:text-emerald-400">Briefing K3</span>
+            <span>tercatat di lapangan</span>
           </div>
         </div>
+      </section>
 
-
-        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs hover:shadow-md transition-all">
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Progress</p>
-              <p id="statTotalProgressText" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">82%</p>
-            </div>
-            <div class="w-11 h-11 rounded-xl bg-[#3B82F6]/10 dark:bg-[#38BDF8]/15 text-[#3B82F6] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
-              <i data-lucide="trending-up" class="w-5 h-5"></i>
-            </div>
+      <!-- FEED UPDATE TERBARU -->
+      <section aria-label="Update Terbaru" class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Update &amp; File Terbaru</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">5 aktivitas laporan dan unggahan file terakhir lintas modul.</p>
           </div>
-          <div class="mt-4">
-            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-              <div id="statTotalProgressBar" class="h-full rounded-full bg-[#3B82F6] dark:bg-[#38BDF8] transition-all" style="width: 82%"></div>
-            </div>
-          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">Terbaru</span>
         </div>
+        <div id="dashboardRecentFeed" class="divide-y divide-slate-100 dark:divide-slate-700/60 px-4 sm:px-5"></div>
       </section>
 
       <!-- TABEL UTAMA: DAFTAR REPORT PROGRESS -->
@@ -693,7 +696,6 @@
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <span id="detailProjectCodeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#3B82F6]/15 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">PRJ-01</span>
-              <span id="detailProjectProgressBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Progress: 0%</span>
             </div>
             <h2 id="detailProjectName" class="text-lg font-bold text-slate-900 dark:text-white mt-1">Nama Project</h2>
             <p id="detailProjectMeta" class="text-xs text-slate-500 dark:text-slate-400">Lokasi: -</p>
@@ -782,6 +784,18 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Catatan progres harian pekerjaan sipil, struktur, dan lapangan.</p>
         <div class="flex flex-wrap items-center gap-2">
+          <div class="date-filter-group flex items-center gap-1 bg-white dark:bg-[#1E293B] p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <button type="button" data-date-filter="all" class="date-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#3B82F6] text-white">Semua</button>
+            <button type="button" data-date-filter="today" class="date-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300">Hari Ini</button>
+            <button type="button" data-date-filter="week" class="date-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300">Minggu Ini</button>
+            <button type="button" data-date-filter="month" class="date-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300">Bulan Ini</button>
+          </div>
+          <button type="button" data-export-table="daily-report" class="export-csv-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-85">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel
+          </button>
+          <button type="button" class="print-table-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:opacity-85">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
+          </button>
           <button type="button" data-add-type="daily-report" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Buat Daily Report
           </button>
@@ -819,6 +833,12 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Monitoring jam operasi, operator, dan pemakaian bahan bakar alat berat.</p>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-export-table="timesheet" class="export-csv-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-85">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel
+          </button>
+          <button type="button" class="print-table-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:opacity-85">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
+          </button>
           <button type="button" data-add-type="timesheet" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Timesheet
           </button>
@@ -871,6 +891,12 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Rekap kehadiran harian tim proyek dan petugas K3 MeidiansyahProject.</p>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-export-table="attendance" class="export-csv-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-85">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel
+          </button>
+          <button type="button" class="print-table-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:opacity-85">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
+          </button>
           <button type="button" data-add-type="attendance" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Absensi
           </button>
@@ -891,7 +917,7 @@
               <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th class="py-3.5 px-5">Nama Personel</th>
                 <th class="py-3.5 px-5">Jabatan</th>
-                <th class="py-3.5 px-5">Jam Masuk</th>
+                <th class="py-3.5 px-5">Perusahaan</th>
                 <th class="py-3.5 px-5">Status</th>
                 <th class="py-3.5 px-5 text-right">Aksi (Admin)</th>
               </tr>
@@ -965,7 +991,7 @@
         </div>
         <div class="p-5 space-y-5">
           <form id="addProjectForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div class="sm:col-span-2">
+            <div class="sm:col-span-3">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Kode Project</label>
               <input id="newProjectCode" required type="text" placeholder="Contoh: CTR-01" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm font-mono uppercase" />
             </div>
@@ -973,13 +999,9 @@
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Project Baru</label>
               <input id="newProjectName" required type="text" placeholder="Contoh: Pembangunan Jembatan Sektor C" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
             </div>
-            <div class="sm:col-span-2">
+            <div class="sm:col-span-3">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Lokasi</label>
               <input id="newProjectLocation" required type="text" placeholder="Contoh: Bekasi" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Progress (%)</label>
-              <input id="newProjectProgress" required type="number" min="0" max="100" value="15" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
             </div>
             <div class="sm:col-span-2">
               <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
@@ -1017,13 +1039,17 @@
           </div>
 
           <form id="adminAddEmployeeForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div class="sm:col-span-4">
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Karyawan Baru</label>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Karyawan</label>
               <input id="newEmpName" required type="text" placeholder="Contoh: Raka Pratama" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
             </div>
-            <div class="sm:col-span-4">
+            <div class="sm:col-span-3">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Jabatan / Divisi</label>
               <input id="newEmpRole" required type="text" placeholder="Contoh: Teknisi Sipil" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Perusahaan</label>
+              <input id="newEmpCompany" required type="text" placeholder="Contoh: PT Maju Jaya" class="w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Status</label>
@@ -1109,6 +1135,48 @@
     </div>
   </template>
 
+    <!-- MODAL PRATINJAU FILE (PDF & FOTO LANGSUNG DI WEBSITE) -->
+  <div id="filePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-4xl h-[86vh] bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 id="previewModalTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">Pratinjau File</h3>
+          <p id="previewModalMeta" class="text-xs text-slate-500 dark:text-slate-400">Dokumen Lampiran</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="previewModalExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Buka / Unduh</span>
+          </a>
+          <button type="button" id="closePreviewModalBtn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700" aria-label="Tutup Pratinjau">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="previewModalBody" class="flex-1 bg-slate-100 dark:bg-[#0F172A] flex items-center justify-center overflow-auto p-3"></div>
+    </div>
+  </div>
+
+  <!-- NAVIGASI CEPAT BAWAH (KHUSUS TAMPILAN HP) -->
+  <nav id="mobileBottomNav" aria-label="Navigasi Cepat HP" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-700/80 px-2 py-1.5 grid grid-cols-4 gap-1 print:hidden">
+    <button type="button" data-mobile-nav="dashboard" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-[#3B82F6] dark:text-[#38BDF8]">
+      <i data-lucide="layout-dashboard" class="w-4 h-4 mb-0.5"></i>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" data-mobile-nav="daily-report" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="file-text" class="w-4 h-4 mb-0.5"></i>
+      <span>Daily</span>
+    </button>
+    <button type="button" data-mobile-nav="project-detail" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="folder-kanban" class="w-4 h-4 mb-0.5"></i>
+      <span>Project</span>
+    </button>
+    <button type="button" id="mobileFocusSearchBtn" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="search" class="w-4 h-4 mb-0.5"></i>
+      <span>Cari</span>
+    </button>
+  </nav>
+
   <!-- Toast Notifikasi Interaksi Menu -->
   <div
     id="toastMessage"
@@ -1118,6 +1186,6 @@
   <!-- =========================================================
        SKRIP JAVASCRIPT: SUPABASE BACKEND, AKSES PUBLIK, LOGIN ADMIN & STORAGE PDF
        ========================================================= -->
-  <script src="script.js?v=11"></script>
+  <script src="script.js?v=12"></script>
 </body>
 </html>

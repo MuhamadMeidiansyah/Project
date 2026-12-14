@@ -346,6 +346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
 
       let activeStatus = 'Semua';
+      let activeDateFilter = 'all';
       let activeDetailTab = 'daily-report';
 
       function getActiveProject() {
@@ -412,11 +413,89 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
       }
 
+      function sortAttendancesByCompany(items) {
+        return [...(items || [])].sort((a, b) => {
+          const compA = String(a.company || '-').trim().toLowerCase();
+          const compB = String(b.company || '-').trim().toLowerCase();
+          const cmp = compA.localeCompare(compB, 'id');
+          if (cmp !== 0) return cmp;
+          return String(a.name || '').trim().toLowerCase().localeCompare(String(b.name || '').trim().toLowerCase(), 'id');
+        });
+      }
+
+      function filterByDateRange(items) {
+        if (activeDateFilter === 'all') return items || [];
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const startOfWeek = startOfToday - (now.getDay() * 86400000);
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        return (items || []).filter((item) => {
+          const dt = item.created_at ? new Date(item.created_at).getTime() : NaN;
+          if (Number.isNaN(dt)) return true;
+          if (activeDateFilter === 'today') return dt >= startOfToday;
+          if (activeDateFilter === 'week') return dt >= startOfWeek;
+          if (activeDateFilter === 'month') return dt >= startOfMonth;
+          return true;
+        });
+      }
+
+      function exportCsvFile(filename, headers, rows) {
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))];
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(link.href);
+      }
+
+      function extractDriveIdClient(url) {
+        const m = String(url || '').match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        return m && m[1] ? m[1] : '';
+      }
+
+      function openFilePreviewModal(url, name) {
+        const modal = document.getElementById('filePreviewModal');
+        const titleEl = document.getElementById('previewModalTitle');
+        const metaEl = document.getElementById('previewModalMeta');
+        const extBtn = document.getElementById('previewModalExternalBtn');
+        const bodyEl = document.getElementById('previewModalBody');
+        if (!modal || !bodyEl) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        const meta = getAttachmentMeta(name || url);
+        if (titleEl) titleEl.textContent = name || meta.btnText;
+        if (metaEl) metaEl.textContent = `${meta.type} • Pratinjau Langsung`;
+        if (extBtn) extBtn.href = url;
+
+        const driveId = extractDriveIdClient(url);
+        if (meta.isImage) {
+          const imgSrc = driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200` : url;
+          bodyEl.innerHTML = `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(name || 'Foto')}" class="max-w-full max-h-full rounded-xl object-contain shadow-sm" />`;
+        } else if (driveId) {
+          bodyEl.innerHTML = `<iframe src="https://drive.google.com/file/d/${escapeHtml(driveId)}/preview" class="w-full h-full rounded-xl border-0 bg-white" allow="autoplay"></iframe>`;
+        } else if (meta.type === 'PDF') {
+          bodyEl.innerHTML = `<iframe src="${escapeHtml(url)}" class="w-full h-full rounded-xl border-0 bg-white"></iframe>`;
+        } else {
+          bodyEl.innerHTML = `
+            <div class="text-center p-6 space-y-3">
+              <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">File ${escapeHtml(meta.type)} siap diunduh.</p>
+              <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] text-white">Buka / Unduh File</a>
+            </div>`;
+        }
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
       function summarizeRow(tableName, row) {
         if (tableName === 'dashboard_progress') return `${row.daily_title} (${row.code})`;
         if (tableName === 'daily_reports') return `${row.description} (${row.code})`;
         if (tableName === 'timesheets') return `${row.unit} — ${row.operator}`;
-        if (tableName === 'attendances') return `${row.name} (${row.role})`;
+        if (tableName === 'attendances') return `${row.name} — ${row.company || row.role}`;
         if (tableName === 'weathers') return `${row.session_label}: ${row.condition}`;
         if (tableName === 'toolboxes') return `${row.topic} (${row.schedule_label})`;
         if (tableName === 'projects') return `${row.name} (${row.code})`;
@@ -466,10 +545,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           ? `<img src="${escapeHtml(resolvePreviewImgUrl(url))}" alt="${escapeHtml(name || 'Foto')}" class="w-6 h-6 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
           : `<i data-lucide="${meta.icon}" class="w-3.5 h-3.5 shrink-0"></i>`;
         return `
-          <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(name || meta.type)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${meta.badgeCls} hover:opacity-85 transition-opacity max-w-[210px]">
+          <button type="button" data-preview-url="${escapeHtml(url)}" data-preview-name="${escapeHtml(name || meta.type)}" title="Klik untuk pratinjau ${escapeHtml(name || meta.type)}" class="preview-file-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${meta.badgeCls} hover:opacity-85 transition-opacity max-w-[210px] cursor-pointer">
             ${iconPart}
             <span class="truncate">${escapeHtml(name || meta.btnText)}</span>
-          </a>
+          </button>
         `;
       }
 
@@ -507,9 +586,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                       </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                      <a href="${escapeHtml(file.public_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> ${meta.btnText}
-                      </a>
+                      <button type="button" data-preview-url="${escapeHtml(file.public_url)}" data-preview-name="${escapeHtml(file.file_name)}" class="preview-file-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> Pratinjau
+                      </button>
                       <button type="button" data-delete-pdf-id="${escapeHtml(file.id)}" class="delete-pdf-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#F97316] dark:text-[#FB923C] bg-[#F97316]/10 hover:bg-[#F97316]/20 transition-colors">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus ${lockBadge}
                       </button>
@@ -535,7 +614,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                   <span class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(prj.name)}</span>
                   ${isActive ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Aktif di Dashboard</span>' : ''}
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Lokasi: ${escapeHtml(prj.location)} • Progress: <strong>${escapeHtml(prj.progress)}%</strong></p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Lokasi: ${escapeHtml(prj.location)}</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <button type="button" data-open-project="${escapeHtml(prj.code)}" class="open-project-detail-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-80">Buka Rincian</button>
@@ -661,10 +740,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               ${statusBadgeHtml(r.condition)}
             </div>`).join('')}</div>` : '';
         } else if (activeDetailTab === 'attendance') {
-          const items = filterByProject(appState.attendances);
+          const items = sortAttendancesByCompany(filterByProject(appState.attendances));
           rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
             <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.name)}</p><p class="text-xs text-slate-500">${escapeHtml(r.role)} • Masuk: ${escapeHtml(r.time_in)}</p></div>
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.name)}</p><p class="text-xs text-slate-500">${escapeHtml(r.role)} • Perusahaan: <strong>${escapeHtml(r.company || '-')}</strong></p></div>
               ${statusBadgeHtml(r.status)}
             </div>`).join('')}</div>` : '';
         } else if (activeDetailTab === 'weather') {
@@ -690,19 +769,54 @@ document.addEventListener('DOMContentLoaded', async () => {
           const prjName = document.getElementById('activeProjectName');
           const prjMeta = document.getElementById('activeProjectMeta');
           const empCountEl = document.getElementById('dashboardEmployeeCount');
-          const progText = document.getElementById('statTotalProgressText');
-          const progBar = document.getElementById('statTotalProgressBar');
-
           populateProjectSwitcher(document.getElementById('dashboardProjectSwitcher'));
 
           if (activeProject) {
             if (prjCode) prjCode.textContent = activeProject.code;
             if (prjName) prjName.textContent = activeProject.name;
             if (prjMeta) prjMeta.textContent = `Lokasi: ${activeProject.location} • Klik untuk buka rincian Daily Report, TBM, Timesheet, Absensi & Cuaca`;
-            if (progText) progText.textContent = `${activeProject.progress}%`;
-            if (progBar) progBar.style.width = `${activeProject.progress}%`;
           }
           if (empCountEl) empCountEl.textContent = `${appState.totalEmployees} Personel`;
+
+          const prjGrid = document.getElementById('dashboardProjectsGrid');
+          if (prjGrid) {
+            prjGrid.innerHTML = appState.projects.map((p) => {
+              const isAct = activeProject && p.code === activeProject.code;
+              const drCnt = appState.dailyReports.filter((d) => (d.project_code || 'PRJ-01') === p.code).length;
+              return `
+                <button type="button" data-card-project="${escapeHtml(p.code)}" class="dashboard-project-card text-left bg-white dark:bg-[#1E293B] rounded-2xl p-4 border ${isAct ? 'border-[#3B82F6] dark:border-[#38BDF8] ring-1 ring-[#3B82F6]/30' : 'border-slate-200/80 dark:border-slate-700/70 hover:border-[#3B82F6]'} shadow-xs transition-all">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">${escapeHtml(p.code)}</span>
+                    ${isAct ? '<span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Aktif</span>' : '<i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400"></i>'}
+                  </div>
+                  <p class="text-sm font-bold text-slate-900 dark:text-white mt-2.5 line-clamp-1">${escapeHtml(p.name)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Lokasi: ${escapeHtml(p.location)} • ${drCnt} Laporan</p>
+                </button>
+              `;
+            }).join('');
+          }
+
+          const feedEl = document.getElementById('dashboardRecentFeed');
+          if (feedEl) {
+            const recentItems = [
+              ...appState.dailyReports.map((d) => ({ mod: 'Daily Report', code: d.project_code || '-', title: `${d.code} — ${d.description}`, sub: d.date_label || '', ts: d.created_at || '', url: d.attachment_url, name: d.attachment_name })),
+              ...appState.toolboxes.map((t) => ({ mod: 'ToolBox Meeting', code: t.project_code || '-', title: t.topic, sub: t.schedule_label || '', ts: t.created_at || '', url: '', name: '' })),
+              ...appState.timesheets.map((t) => ({ mod: 'Timesheet', code: t.project_code || '-', title: `${t.unit} (${t.operator})`, sub: `${t.hours} Jam`, ts: t.created_at || '', url: '', name: '' })),
+            ].sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 5);
+            feedEl.innerHTML = recentItems.length ? recentItems.map((it) => `
+              <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(it.mod)}</span>
+                    <span class="font-mono text-[11px] font-bold text-[#3B82F6] dark:text-[#38BDF8]">${escapeHtml(it.code)}</span>
+                  </div>
+                  <p class="text-sm font-medium text-slate-900 dark:text-white mt-1 truncate">${escapeHtml(it.title)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(it.sub)}</p>
+                </div>
+                ${it.url ? `<div class="shrink-0">${renderInlineFileCell(it.url, it.name)}</div>` : ''}
+              </div>
+            `).join('') : '<p class="py-5 text-xs text-slate-500 dark:text-slate-400 text-center">Belum ada aktivitas terbaru.</p>';
+          }
 
           const projDaily = filterByProject(appState.dailyReports);
           const projToolbox = filterByProject(appState.toolboxes);
@@ -736,7 +850,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (menuId === 'daily-report') {
           const tbody = document.getElementById('dailyReportListBody');
           if (tbody) {
-            tbody.innerHTML = filterByProject(appState.dailyReports).map((item) => `
+            tbody.innerHTML = filterByDateRange(filterByProject(appState.dailyReports)).map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-mono text-xs text-[#3B82F6] dark:text-[#38BDF8]">${escapeHtml(item.code)}</td>
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.description)}</td>
@@ -781,11 +895,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (menuId === 'attendance') {
           const tbody = document.getElementById('attendanceListBody');
           if (tbody) {
-            tbody.innerHTML = filterByProject(appState.attendances).map((item) => `
+            tbody.innerHTML = sortAttendancesByCompany(filterByProject(appState.attendances)).map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.name)}</td>
                 <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.role)}</td>
-                <td class="py-4 px-5 tabular-nums">${escapeHtml(item.time_in)}</td>
+                <td class="py-4 px-5 font-medium text-slate-700 dark:text-slate-200">${escapeHtml(item.company || '-')}</td>
                 <td class="py-4 px-5 whitespace-nowrap">${statusBadgeHtml(item.status)}</td>
                 <td class="py-4 px-5 text-right whitespace-nowrap">${deleteBtnHtml('attendances', item.id)}</td>
               </tr>
@@ -981,6 +1095,57 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         });
 
+        mainContent.querySelectorAll('.preview-file-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openFilePreviewModal(btn.getAttribute('data-preview-url'), btn.getAttribute('data-preview-name'));
+          });
+        });
+
+        mainContent.querySelectorAll('.dashboard-project-card').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-card-project');
+            if (!code) return;
+            appState.activeProjectId = code;
+            if (sb && appState.isLoggedIn) {
+              await sb.from('site_config').update({ active_project_id: code }).eq('id', 1);
+            }
+            switchContent('project-detail');
+          });
+        });
+
+        mainContent.querySelectorAll('.date-filter-btn').forEach((btn) => {
+          const val = btn.getAttribute('data-date-filter');
+          btn.className = val === activeDateFilter
+            ? 'date-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#3B82F6] text-white'
+            : 'date-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300';
+          btn.addEventListener('click', () => {
+            activeDateFilter = val;
+            switchContent(currentMenu);
+          });
+        });
+
+        mainContent.querySelectorAll('.export-csv-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const kind = btn.getAttribute('data-export-table');
+            const projCode = (getActiveProject() && getActiveProject().code) || 'PRJ';
+            if (kind === 'daily-report') {
+              const rows = filterByDateRange(filterByProject(appState.dailyReports)).map((d) => [d.code, d.description, d.date_label, d.attachment_name || '-', d.status]);
+              exportCsvFile(`Daily-Report-${projCode}.csv`, ['Kode', 'Uraian Pekerjaan', 'Tanggal', 'File', 'Status'], rows);
+            } else if (kind === 'timesheet') {
+              const rows = filterByProject(appState.timesheets).map((t) => [t.unit, t.operator, t.hours, t.fuel, t.condition]);
+              exportCsvFile(`Timesheet-${projCode}.csv`, ['Unit', 'Operator', 'Durasi (Jam)', 'BBM (L)', 'Kondisi'], rows);
+            } else if (kind === 'attendance') {
+              const rows = sortAttendancesByCompany(filterByProject(appState.attendances)).map((a) => [a.name, a.role, a.company || '-', a.status]);
+              exportCsvFile(`Attendance-${projCode}.csv`, ['Nama Personel', 'Jabatan', 'Perusahaan', 'Status'], rows);
+            }
+            showToast('Data berhasil diekspor ke CSV (Excel)');
+          });
+        });
+
+        mainContent.querySelectorAll('.print-table-btn').forEach((btn) => {
+          btn.addEventListener('click', () => window.print());
+        });
+
         mainContent.querySelectorAll('.open-add-modal-btn').forEach((btn) => {
           btn.addEventListener('click', () => openAddModal(btn.getAttribute('data-add-type')));
         });
@@ -1069,7 +1234,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const manualCode = (document.getElementById('newProjectCode')?.value || '').trim().toUpperCase();
             const pName = document.getElementById('newProjectName').value.trim();
             const pLoc = document.getElementById('newProjectLocation').value.trim();
-            const pProg = Math.min(100, Math.max(0, parseInt(document.getElementById('newProjectProgress').value, 10) || 0));
+            const pProgEl = document.getElementById('newProjectProgress');
+            const pProg = pProgEl ? Math.min(100, Math.max(0, parseInt(pProgEl.value, 10) || 0)) : 0;
             if (!manualCode) {
               showToast('Masukkan Kode Project terlebih dahulu');
               return;
@@ -1224,12 +1390,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!sb) return;
             const empName = document.getElementById('newEmpName').value.trim();
             const empRole = document.getElementById('newEmpRole').value.trim();
+            const empCompany = (document.getElementById('newEmpCompany')?.value || '').trim() || '-';
             const empStatus = document.getElementById('newEmpStatus').value;
+            const activeProjCode = (getActiveProject() && getActiveProject().code) || appState.activeProjectId || 'PRJ-01';
             const newTotal = appState.totalEmployees + 1;
             await sb.from('attendances').insert({
+              project_code: activeProjCode,
               name: empName,
               role: empRole,
-              time_in: empStatus === 'Izin' ? '-' : '08:00 WIB',
+              company: empCompany,
+              time_in: '-',
               status: empStatus,
             });
             await sb.from('site_config').update({ total_employees: newTotal }).eq('id', 1);
@@ -1590,7 +1760,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               <div><label class="${labelClass}">Nama Personel</label><input name="name" required placeholder="Contoh: Budi Santoso" class="${inputClass}" /></div>
               <div><label class="${labelClass}">Jabatan</label><input name="role" required placeholder="Contoh: Pelaksana Lapangan" class="${inputClass}" /></div>
               <div class="grid grid-cols-2 gap-3">
-                <div><label class="${labelClass}">Jam Masuk</label><input name="time" required value="07:55 WIB" class="${inputClass}" /></div>
+                <div><label class="${labelClass}">Perusahaan</label><input name="company" required placeholder="Contoh: PT Maju Jaya" class="${inputClass}" /></div>
                 <div><label class="${labelClass}">Status</label><select name="status" class="${inputClass}"><option value="Hadir">Hadir</option><option value="Terlambat">Terlambat</option><option value="Izin">Izin</option></select></div>
               </div>
             `,
@@ -1699,7 +1869,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             project_code: activeProjCode,
             name: fd.get('name'),
             role: fd.get('role'),
-            time_in: fd.get('status') === 'Izin' ? '-' : fd.get('time'),
+            company: String(fd.get('company') || '-').trim() || '-',
+            time_in: '-',
             status: fd.get('status'),
           });
         } else if (activeAddType === 'weather') {
@@ -1831,6 +2002,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         const now = new Date();
         if (currentDateTextEl) currentDateTextEl.textContent = dateFormatterWIB.format(now);
         if (currentTimeWIBEl) currentTimeWIBEl.textContent = `${timeFormatterWIB.format(now).replace(/\./g, ':')} WIB`;
+      }
+
+      const closePreviewBtn = document.getElementById('closePreviewModalBtn');
+      const filePreviewModal = document.getElementById('filePreviewModal');
+      if (closePreviewBtn && filePreviewModal) {
+        const closePreview = () => {
+          filePreviewModal.classList.add('hidden');
+          const b = document.getElementById('previewModalBody');
+          if (b) b.innerHTML = '';
+        };
+        closePreviewBtn.addEventListener('click', closePreview);
+        filePreviewModal.addEventListener('click', (e) => {
+          if (e.target === filePreviewModal) closePreview();
+        });
+      }
+
+      document.querySelectorAll('.mobile-bottom-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-mobile-nav');
+          if (target) switchContent(target);
+        });
+      });
+      const mobileSearchBtn = document.getElementById('mobileFocusSearchBtn');
+      if (mobileSearchBtn && searchInput) {
+        mobileSearchBtn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          searchInput.focus();
+        });
       }
 
       updateWIBDateTime();
