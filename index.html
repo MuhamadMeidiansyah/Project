@@ -419,6 +419,7 @@
               type="button"
               class="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors focus:outline-none"
             >
+              <img id="headerUserAvatar" src="" alt="Foto Profil Admin" class="hidden w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
               <div id="headerUserInitials" class="w-8 h-8 rounded-full bg-[#1B264F] dark:bg-[#38BDF8] text-white dark:text-slate-900 flex items-center justify-center text-xs font-bold shrink-0">
                 PK
               </div>
@@ -491,7 +492,6 @@
         </div>
 
         <!-- Input Tersembunyi untuk Upload File PDF -->
-        <input id="pdfFileInput" type="file" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,image/*" class="hidden" />
 
         <!-- Kontainer Konten Dinamis (Diisi oleh JS dari <template>) -->
         <div id="mainContent" class="content-fade space-y-6"></div>
@@ -519,6 +519,18 @@
       </div>
       <form id="addItemForm" class="p-5 space-y-4">
         <div id="modalFields" class="space-y-3.5"></div>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-700/60">
+          <label for="modalAttachmentInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Lampiran File (Opsional: PDF, Excel, Word, Foto)
+          </label>
+          <input
+            id="modalAttachmentInput"
+            name="attachment"
+            type="file"
+            accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*"
+            class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#3B82F6]/10 file:text-[#3B82F6] dark:file:bg-[#38BDF8]/15 dark:file:text-[#38BDF8] hover:file:opacity-85 cursor-pointer"
+          />
+        </div>
         <div class="pt-2 flex items-center justify-end gap-2">
           <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
             Batal
@@ -761,9 +773,6 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Catatan progres harian pekerjaan sipil, struktur, dan lapangan.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-upload-module="daily-report" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
-          </button>
           <button type="button" data-add-type="daily-report" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Buat Daily Report
           </button>
@@ -801,9 +810,6 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Monitoring jam operasi, operator, dan pemakaian bahan bakar alat berat.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-upload-module="timesheet" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
-          </button>
           <button type="button" data-add-type="timesheet" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Timesheet
           </button>
@@ -856,9 +862,6 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Rekap kehadiran harian tim proyek dan petugas K3 MeidiansyahProject.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-upload-module="attendance" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
-          </button>
           <button type="button" data-add-type="attendance" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Absensi
           </button>
@@ -902,9 +905,6 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Catatan kondisi cuaca lapangan per sesi untuk keselamatan operasional.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-upload-module="weather" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
-          </button>
           <button type="button" data-add-type="weather" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Report Weather
           </button>
@@ -924,9 +924,6 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-sm text-slate-600 dark:text-slate-400">Agenda dan dokumentasi pengarahan keselamatan kerja (K3) sebelum mulai shift.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-upload-module="toolbox" class="upload-pdf-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="file-up" class="w-4 h-4 text-[#F97316] dark:text-[#FB923C]"></i> Upload PDF / Excel / Foto
-          </button>
           <button type="button" data-add-type="toolbox" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah ToolBox Meeting
           </button>
@@ -1038,6 +1035,26 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah identitas brand, profil admin, dan PIN Recycle Bin di Supabase.</p>
         </div>
         <div class="p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700/60">
+            <div class="flex items-center gap-3.5">
+              <img id="adminAvatarPreviewImg" src="" alt="Preview Foto Profil" class="hidden w-14 h-14 rounded-full object-cover border-2 border-[#3B82F6] dark:border-[#38BDF8] shrink-0" />
+              <div id="adminAvatarPreviewInitials" class="w-14 h-14 rounded-full bg-[#1B264F] dark:bg-[#38BDF8] text-white dark:text-slate-900 flex items-center justify-center text-base font-bold shrink-0">ME</div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Foto Profil Admin</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Format JPG, PNG, atau WebP. Ditampilkan saat Admin login.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <label for="adminAvatarInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-85 transition-opacity">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <span>Ganti Foto Profil</span>
+              </label>
+              <input id="adminAvatarInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden" />
+              <button id="removeAdminAvatarBtn" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                Hapus Foto
+              </button>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Brand / Proyek</label>

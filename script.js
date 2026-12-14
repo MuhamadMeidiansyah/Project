@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           brandSub: 'Project Portal',
           adminName: 'Meidiansyah',
           adminRole: 'Site Administration',
+          adminAvatarUrl: '',
         },
         projects: [
           { id: 1, code: 'PRJ-01', name: 'Pembangunan Infrastruktur Jalan & Drainase Sektor A-B', location: 'Jawa Barat', progress: 82, status: 'Aktif' },
@@ -64,6 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const hdName = document.getElementById('headerUserName');
         const hdRole = document.getElementById('headerUserRole');
         const hdInit = document.getElementById('headerUserInitials');
+        const hdAvatar = document.getElementById('headerUserAvatar');
         const mobName = document.getElementById('mobileDropdownName');
         const mobRole = document.getElementById('mobileDropdownRole');
         const loginTitle = document.getElementById('loginBrandTitle');
@@ -75,13 +77,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (appState.isLoggedIn) {
           if (hdName) hdName.textContent = cfg.adminName;
           if (hdRole) hdRole.textContent = cfg.adminRole;
-          if (hdInit) hdInit.textContent = cfg.adminName.slice(0, 2).toUpperCase();
           if (mobName) mobName.textContent = cfg.adminName;
           if (mobRole) mobRole.textContent = cfg.adminRole;
+          if (cfg.adminAvatarUrl && hdAvatar) {
+            hdAvatar.src = cfg.adminAvatarUrl;
+            hdAvatar.classList.remove('hidden');
+            if (hdInit) hdInit.classList.add('hidden');
+          } else {
+            if (hdAvatar) hdAvatar.classList.add('hidden');
+            if (hdInit) {
+              hdInit.textContent = cfg.adminName.slice(0, 2).toUpperCase();
+              hdInit.classList.remove('hidden');
+            }
+          }
         } else {
           if (hdName) hdName.textContent = 'Pengunjung';
           if (hdRole) hdRole.textContent = 'Akses Publik (Baca & Input)';
-          if (hdInit) hdInit.textContent = 'PK';
+          if (hdAvatar) hdAvatar.classList.add('hidden');
+          if (hdInit) {
+            hdInit.textContent = 'PK';
+            hdInit.classList.remove('hidden');
+          }
           if (mobName) mobName.textContent = 'Pengunjung';
           if (mobRole) mobRole.textContent = 'Akses Publik';
         }
@@ -118,6 +134,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             appState.siteConfig.brandSub = cfgRes.data.brand_sub;
             appState.siteConfig.adminName = cfgRes.data.admin_name;
             appState.siteConfig.adminRole = cfgRes.data.admin_role;
+            appState.siteConfig.adminAvatarUrl = cfgRes.data.admin_avatar_url || '';
             appState.activeProjectId = cfgRes.data.active_project_id;
             appState.totalEmployees = cfgRes.data.total_employees;
             appState.adminPin = cfgRes.data.admin_pin;
@@ -409,6 +426,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (/\.(xlsx|xls|csv)$/.test(lower)) {
           return { type: 'Excel', icon: 'file-spreadsheet', badgeCls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', btnText: 'Download Excel', isImage: false };
+        }
+        if (/\.(doc|docx)$/.test(lower)) {
+          return { type: 'Word', icon: 'file-text', badgeCls: 'bg-blue-500/15 text-blue-700 dark:text-blue-300', btnText: 'Download Word', isImage: false };
         }
         return { type: 'PDF', icon: 'file-text', badgeCls: 'bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C]', btnText: 'Lihat PDF', isImage: false };
       }
@@ -832,6 +852,22 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (aName) aName.value = cfg.adminName;
           if (aRole) aRole.value = cfg.adminRole;
           if (aPin) aPin.value = appState.adminPin;
+          const prevImg = document.getElementById('adminAvatarPreviewImg');
+          const prevInit = document.getElementById('adminAvatarPreviewInitials');
+          const rmBtn = document.getElementById('removeAdminAvatarBtn');
+          if (cfg.adminAvatarUrl && prevImg) {
+            prevImg.src = cfg.adminAvatarUrl;
+            prevImg.classList.remove('hidden');
+            if (prevInit) prevInit.classList.add('hidden');
+            if (rmBtn) rmBtn.classList.remove('hidden');
+          } else {
+            if (prevImg) prevImg.classList.add('hidden');
+            if (prevInit) {
+              prevInit.textContent = cfg.adminName.slice(0, 2).toUpperCase();
+              prevInit.classList.remove('hidden');
+            }
+            if (rmBtn) rmBtn.classList.add('hidden');
+          }
         }
 
         renderPdfAttachments(menuId);
@@ -1183,6 +1219,52 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         });
 
+        const adminAvatarInput = document.getElementById('adminAvatarInput');
+        if (adminAvatarInput) {
+          adminAvatarInput.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file || !sb) return;
+            const lower = file.name.toLowerCase();
+            if (!/\.(jpg|jpeg|png|webp)$/.test(lower) && !file.type.startsWith('image/')) {
+              showToast('Pilih file foto berformat JPG, PNG, atau WebP');
+              return;
+            }
+            showToast('Mengunggah foto profil Admin...');
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const storagePath = `admin-profile/avatar_${Date.now()}_${safeName}`;
+            const { error: upErr } = await sb.storage.from(PDF_BUCKET).upload(storagePath, file, {
+              contentType: file.type || 'image/jpeg',
+              upsert: false,
+            });
+            if (upErr) {
+              showToast('Gagal upload foto profil: ' + upErr.message);
+              return;
+            }
+            const { data: pubData } = sb.storage.from(PDF_BUCKET).getPublicUrl(storagePath);
+            const { error: dbErr } = await sb.from('site_config').update({ admin_avatar_url: pubData.publicUrl }).eq('id', 1);
+            if (dbErr) {
+              showToast('Gagal menyimpan URL foto profil: ' + dbErr.message);
+              return;
+            }
+            await loadAllFromSupabase();
+            applySiteIdentity();
+            showToast('Foto profil Admin berhasil diperbarui');
+            switchContent('pengaturan');
+          });
+        }
+
+        const removeAvatarBtn = document.getElementById('removeAdminAvatarBtn');
+        if (removeAvatarBtn) {
+          removeAvatarBtn.addEventListener('click', async () => {
+            if (!sb) return;
+            await sb.from('site_config').update({ admin_avatar_url: '' }).eq('id', 1);
+            await loadAllFromSupabase();
+            applySiteIdentity();
+            showToast('Foto profil Admin dikembalikan ke inisial');
+            switchContent('pengaturan');
+          });
+        }
+
         const saveSettingsBtn = document.getElementById('saveSettingsBtn');
         if (saveSettingsBtn) {
           saveSettingsBtn.addEventListener('click', async () => {
@@ -1202,34 +1284,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
-      // === Handler Upload PDF ke Supabase Storage ===
-      pdfFileInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file || !activeUploadModule || !sb) return;
-
+      // === Helper Upload Lampiran (PDF / Excel / Word / Foto) ke Supabase Storage ===
+      async function uploadModuleAttachment(moduleId, file, projectCode) {
+        if (!file || !moduleId || !sb) return { ok: true };
         const lowerName = file.name.toLowerCase();
-        const isAllowed = /\.(pdf|xlsx|xls|csv|jpg|jpeg|png|webp)$/.test(lowerName)
+        const isAllowed = /\.(pdf|xlsx|xls|csv|doc|docx|jpg|jpeg|png|webp)$/.test(lowerName)
           || file.type === 'application/pdf'
           || file.type.startsWith('image/')
           || file.type.includes('spreadsheet')
           || file.type.includes('excel')
+          || file.type.includes('word')
           || file.type === 'text/csv';
         if (!isAllowed) {
-          showToast('Format didukung: PDF (.pdf), Excel (.xlsx/.xls/.csv), atau Foto (.jpg/.png/.webp)');
-          return;
+          return { ok: false, message: 'Format didukung: PDF, Excel, Word (.doc/.docx), atau Foto (.jpg/.png/.webp)' };
         }
 
-        showToast(`Mengunggah "${file.name}"...`);
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `${activeUploadModule}/${Date.now()}_${safeName}`;
+        const storagePath = `${moduleId}/${Date.now()}_${safeName}`;
         const { error: uploadErr } = await sb.storage.from(PDF_BUCKET).upload(storagePath, file, {
           contentType: file.type || 'application/octet-stream',
           upsert: false,
         });
 
         if (uploadErr) {
-          showToast('Gagal upload file: ' + uploadErr.message);
-          return;
+          return { ok: false, message: 'Gagal upload file: ' + uploadErr.message };
         }
 
         const { data: pubData } = sb.storage.from(PDF_BUCKET).getPublicUrl(storagePath);
@@ -1237,9 +1315,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           ? `${(file.size / 1048576).toFixed(2)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
-        await sb.from('pdf_files').insert({
-          project_code: (getActiveProject() && getActiveProject().code) || appState.activeProjectId || 'PRJ-01',
-          module_id: activeUploadModule,
+        const { error: dbErr } = await sb.from('pdf_files').insert({
+          project_code: projectCode,
+          module_id: moduleId,
           file_name: file.name,
           file_size: sizeText,
           storage_path: storagePath,
@@ -1247,10 +1325,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           uploaded_at: nowWIBStamp(),
         });
 
-        await loadAllFromSupabase();
-        showToast(`File "${file.name}" berhasil disimpan di cloud`);
-        switchContent(currentMenu);
-      });
+        if (dbErr) {
+          return { ok: false, message: 'Gagal mencatat lampiran: ' + dbErr.message };
+        }
+        return { ok: true };
+      }
 
       function switchContent(menuId) {
         if ((menuId === 'recycle' || menuId === 'pengaturan') && !appState.isLoggedIn) {
@@ -1460,9 +1539,22 @@ document.addEventListener('DOMContentLoaded', async () => {
           return;
         }
 
+        const attachInput = document.getElementById('modalAttachmentInput');
+        const attachFile = attachInput && attachInput.files && attachInput.files[0];
+        let attachMsg = '';
+        if (attachFile) {
+          showToast(`Mengunggah lampiran "${attachFile.name}"...`);
+          const upRes = await uploadModuleAttachment(activeAddType, attachFile, activeProjCode);
+          if (!upRes.ok) {
+            attachMsg = ` (Data tersimpan, namun ${upRes.message})`;
+          } else {
+            attachMsg = ' beserta lampiran file';
+          }
+        }
+
         await loadAllFromSupabase();
         closeAddModal();
-        showToast('Data berhasil disimpan ke Supabase');
+        showToast(`Data${attachMsg} berhasil disimpan ke Supabase`);
         switchContent(currentMenu);
       });
 
