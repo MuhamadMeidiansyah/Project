@@ -1221,13 +1221,66 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         }
 
+        function extractDriveFileId(raw) {
+          const str = String(raw || '').trim();
+          if (!str) return '';
+          if (str.startsWith('gdrive:')) return str.slice(7).trim();
+          const mD = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+          if (mD && mD[1]) return mD[1];
+          const mId = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+          if (mId && mId[1]) return mId[1];
+          return '';
+        }
+
+        async function deleteDriveFileById(fileId) {
+          const scriptUrl = (appState.siteConfig.gdriveScriptUrl || '').trim();
+          if (!scriptUrl || !fileId) return;
+          try {
+            const res = await fetch(scriptUrl, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'delete', fileId }),
+            });
+            await res.json().catch(() => null);
+          } catch (_err) {
+            // Abaikan error jaringan agar penghapusan di Supabase tetap berjalan
+          }
+        }
+
+        async function cleanupRecycleEntryFiles(entry) {
+          if (!entry || !entry.payload_json) return;
+          const payload = entry.payload_json;
+          const driveIds = new Set();
+          [payload.storage_path, payload.file_url, payload.attachment_url].forEach((val) => {
+            const fid = extractDriveFileId(val);
+            if (fid) driveIds.add(fid);
+          });
+          for (const fid of driveIds) {
+            await deleteDriveFileById(fid);
+          }
+
+          const storagePaths = [];
+          if (entry.source_table === 'pdf_files' && payload.storage_path && !String(payload.storage_path).startsWith('gdrive:')) {
+            storagePaths.push(payload.storage_path);
+          }
+          if (payload.attachment_url && String(payload.attachment_url).includes(`/storage/v1/object/public/${PDF_BUCKET}/`)) {
+            const part = String(payload.attachment_url).split(`/storage/v1/object/public/${PDF_BUCKET}/`)[1];
+            if (part) storagePaths.push(decodeURIComponent(part.split('?')[0]));
+          }
+          if (storagePaths.length > 0) {
+            await sb.storage.from(PDF_BUCKET).remove(storagePaths);
+          }
+        }
+
         const emptyRecycleBtn = document.getElementById('emptyRecycleBtn');
         if (emptyRecycleBtn) {
           emptyRecycleBtn.addEventListener('click', async () => {
             if (!sb) return;
+            for (const entry of appState.recycleBin) {
+              await cleanupRecycleEntryFiles(entry);
+            }
             await sb.from('recycle_bin').delete().neq('id', 0);
             await loadAllFromSupabase();
-            showToast('Recycle Bin dikosongkan permanen');
+            showToast('Recycle Bin & file terkait dikosongkan permanen');
             switchContent('recycle');
           });
         }
@@ -1251,12 +1304,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!sb) return;
             const rid = parseInt(btn.getAttribute('data-purge-id'), 10);
             const entry = appState.recycleBin.find((r) => r.id === rid);
-            if (entry && entry.source_table === 'pdf_files' && entry.payload_json && entry.payload_json.storage_path && !String(entry.payload_json.storage_path).startsWith('gdrive:')) {
-              await sb.storage.from(PDF_BUCKET).remove([entry.payload_json.storage_path]);
-            }
+            await cleanupRecycleEntryFiles(entry);
             await sb.from('recycle_bin').delete().eq('id', rid);
             await loadAllFromSupabase();
-            showToast('Data dihapus permanen');
+            showToast('Data & file terkait dihapus permanen');
             switchContent('recycle');
           });
         });
