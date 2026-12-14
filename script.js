@@ -347,6 +347,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       let activeStatus = 'Semua';
       let activeDateFilter = 'all';
+      let activeTimesheetCompany = 'Semua';
+      let activeAttendanceCompany = 'Semua';
       let activeDetailTab = 'daily-report';
 
       function getActiveProject() {
@@ -421,6 +423,19 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (cmp !== 0) return cmp;
           return String(a.name || '').trim().toLowerCase().localeCompare(String(b.name || '').trim().toLowerCase(), 'id');
         });
+      }
+
+      function populateCompanyFilter(selectEl, items, currentVal) {
+        if (!selectEl) return 'Semua';
+        const companies = Array.from(new Set((items || []).map((i) => String(i.company || '-').trim() || '-'))).sort((a, b) => a.localeCompare(b, 'id'));
+        const nextVal = companies.includes(currentVal) ? currentVal : 'Semua';
+        selectEl.innerHTML = `<option value="Semua">Semua Perusahaan</option>` + companies.map((c) => `<option value="${escapeHtml(c)}" ${c === nextVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+        return nextVal;
+      }
+
+      function filterByCompany(items, selectedCompany) {
+        if (!selectedCompany || selectedCompany === 'Semua') return items || [];
+        return (items || []).filter((i) => (String(i.company || '-').trim() || '-') === selectedCompany);
       }
 
       function filterByDateRange(items) {
@@ -796,6 +811,48 @@ document.addEventListener('DOMContentLoaded', async () => {
             }).join('');
           }
 
+          const projTsDash = filterByProject(appState.timesheets);
+          const maintUnits = projTsDash.filter((t) => t.condition === 'Maintenance/Perbaikan' || t.condition === 'Cek Hidrolik');
+          const mCountEl = document.getElementById('dashMaintenanceCount');
+          const mDetailEl = document.getElementById('dashMaintenanceDetail');
+          const mIconWrap = document.getElementById('dashMaintenanceIconWrap');
+          if (mCountEl) {
+            mCountEl.textContent = `${maintUnits.length} Unit`;
+            mCountEl.className = maintUnits.length > 0
+              ? 'text-xl sm:text-2xl font-bold text-[#F97316] dark:text-[#FB923C] mt-1.5'
+              : 'text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1.5';
+          }
+          if (mDetailEl) {
+            mDetailEl.textContent = maintUnits.length > 0
+              ? maintUnits.map((u) => u.unit).join(', ')
+              : 'Semua unit dalam kondisi operasi normal';
+          }
+          if (mIconWrap) {
+            mIconWrap.className = maintUnits.length > 0
+              ? 'w-10 h-10 rounded-xl bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C] flex items-center justify-center shrink-0'
+              : 'w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0';
+          }
+
+          const projWeatherDash = filterByProject(appState.weathers);
+          const latestWeather = projWeatherDash.length ? projWeatherDash[projWeatherDash.length - 1] : null;
+          const wCondEl = document.getElementById('dashWeatherCondition');
+          const wDetailEl = document.getElementById('dashWeatherDetail');
+          const wIconWrap = document.getElementById('dashWeatherIconWrap');
+          if (wCondEl) {
+            wCondEl.textContent = latestWeather ? latestWeather.condition : '-';
+            wCondEl.className = latestWeather && latestWeather.urgent
+              ? 'text-xl sm:text-2xl font-bold text-[#F97316] dark:text-[#FB923C] mt-1.5'
+              : 'text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1.5';
+          }
+          if (wDetailEl) {
+            wDetailEl.textContent = latestWeather ? `${latestWeather.session_label} • ${latestWeather.detail}` : 'Belum ada laporan cuaca tercatat';
+          }
+          if (wIconWrap) {
+            wIconWrap.className = latestWeather && latestWeather.urgent
+              ? 'w-10 h-10 rounded-xl bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C] flex items-center justify-center shrink-0'
+              : 'w-10 h-10 rounded-xl bg-[#3B82F6]/10 dark:bg-[#38BDF8]/15 text-[#3B82F6] dark:text-[#38BDF8] flex items-center justify-center shrink-0';
+          }
+
           const feedEl = document.getElementById('dashboardRecentFeed');
           if (feedEl) {
             const recentItems = [
@@ -864,9 +921,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (menuId === 'timesheet') {
+          const allProjTs = filterByProject(appState.timesheets);
+          activeTimesheetCompany = populateCompanyFilter(document.getElementById('timesheetCompanyFilter'), allProjTs, activeTimesheetCompany);
+          const projTs = filterByCompany(allProjTs, activeTimesheetCompany);
           const tbody = document.getElementById('timesheetListBody');
           if (tbody) {
-            tbody.innerHTML = filterByProject(appState.timesheets).map((item) => `
+            tbody.innerHTML = projTs.map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.unit)}</td>
                 <td class="py-4 px-5 font-medium text-slate-700 dark:text-slate-200">${escapeHtml(item.company || '-')}</td>
@@ -881,7 +941,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           const totalUnits = document.getElementById('timesheetTotalUnits');
           const totalHours = document.getElementById('timesheetTotalHours');
           const serviceUnits = document.getElementById('timesheetServiceUnits');
-          const projTs = filterByProject(appState.timesheets);
           if (totalUnits) totalUnits.textContent = `${projTs.length} Unit`;
           if (totalHours) {
             const sum = projTs.reduce((acc, t) => acc + Number(t.hours || 0), 0);
@@ -894,9 +953,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (menuId === 'attendance') {
+          const allProjAtt = filterByProject(appState.attendances);
+          activeAttendanceCompany = populateCompanyFilter(document.getElementById('attendanceCompanyFilter'), allProjAtt, activeAttendanceCompany);
+          const projAtt = sortAttendancesByCompany(filterByCompany(allProjAtt, activeAttendanceCompany));
           const tbody = document.getElementById('attendanceListBody');
           if (tbody) {
-            tbody.innerHTML = sortAttendancesByCompany(filterByProject(appState.attendances)).map((item) => `
+            tbody.innerHTML = projAtt.map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.name)}</td>
                 <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.role)}</td>
@@ -910,7 +972,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (totalEmpText) totalEmpText.textContent = `${appState.totalEmployees} Personel`;
           const badge = document.getElementById('attendanceSummaryBadge');
           if (badge) {
-            const projAtt = filterByProject(appState.attendances);
             const hadirCount = projAtt.filter((a) => a.status === 'Hadir').length;
             badge.textContent = `${hadirCount} / ${projAtt.length} Hadir`;
           }
@@ -1133,15 +1194,35 @@ document.addEventListener('DOMContentLoaded', async () => {
               const rows = filterByDateRange(filterByProject(appState.dailyReports)).map((d) => [d.code, d.description, d.date_label, d.attachment_name || '-', d.status]);
               exportCsvFile(`Daily-Report-${projCode}.csv`, ['Kode', 'Uraian Pekerjaan', 'Tanggal', 'File', 'Status'], rows);
             } else if (kind === 'timesheet') {
-              const rows = filterByProject(appState.timesheets).map((t) => [t.unit, t.company || '-', t.operator, t.hours, t.fuel, t.condition]);
+              const rows = filterByCompany(filterByProject(appState.timesheets), activeTimesheetCompany).map((t) => [t.unit, t.company || '-', t.operator, t.hours, t.fuel, t.condition]);
               exportCsvFile(`Timesheet-${projCode}.csv`, ['Unit', 'Perusahaan', 'Operator', 'Durasi (Jam)', 'BBM (L)', 'Kondisi'], rows);
             } else if (kind === 'attendance') {
-              const rows = sortAttendancesByCompany(filterByProject(appState.attendances)).map((a) => [a.name, a.role, a.company || '-', a.status]);
+              const rows = sortAttendancesByCompany(filterByCompany(filterByProject(appState.attendances), activeAttendanceCompany)).map((a) => [a.name, a.role, a.company || '-', a.status]);
               exportCsvFile(`Attendance-${projCode}.csv`, ['Nama Personel', 'Jabatan', 'Perusahaan', 'Status'], rows);
             }
             showToast('Data berhasil diekspor ke CSV (Excel)');
           });
         });
+
+        const dashMaintCard = document.getElementById('dashMaintenanceCard');
+        if (dashMaintCard) dashMaintCard.addEventListener('click', () => switchContent('timesheet'));
+        const dashWCard = document.getElementById('dashWeatherCard');
+        if (dashWCard) dashWCard.addEventListener('click', () => switchContent('weather'));
+
+        const tsCompFilter = document.getElementById('timesheetCompanyFilter');
+        if (tsCompFilter) {
+          tsCompFilter.addEventListener('change', (e) => {
+            activeTimesheetCompany = e.target.value || 'Semua';
+            switchContent('timesheet');
+          });
+        }
+        const attCompFilter = document.getElementById('attendanceCompanyFilter');
+        if (attCompFilter) {
+          attCompFilter.addEventListener('change', (e) => {
+            activeAttendanceCompany = e.target.value || 'Semua';
+            switchContent('attendance');
+          });
+        }
 
         mainContent.querySelectorAll('.print-table-btn').forEach((btn) => {
           btn.addEventListener('click', () => window.print());
