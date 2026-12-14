@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           adminName: 'Meidiansyah',
           adminRole: 'Site Administration',
           adminAvatarUrl: '',
+          gdriveScriptUrl: '',
         },
         projects: [
           { id: 1, code: 'PRJ-01', name: 'Pembangunan Infrastruktur Jalan & Drainase Sektor A-B', location: 'Jawa Barat', progress: 82, status: 'Aktif' },
@@ -135,6 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             appState.siteConfig.adminName = cfgRes.data.admin_name;
             appState.siteConfig.adminRole = cfgRes.data.admin_role;
             appState.siteConfig.adminAvatarUrl = cfgRes.data.admin_avatar_url || '';
+            appState.siteConfig.gdriveScriptUrl = cfgRes.data.gdrive_script_url || '';
             appState.activeProjectId = cfgRes.data.active_project_id;
             appState.totalEmployees = cfgRes.data.total_employees;
             appState.adminPin = cfgRes.data.admin_pin;
@@ -422,6 +424,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         return 'Item Terhapus';
       }
 
+      function resolvePreviewImgUrl(url) {
+        const m = String(url || '').match(/drive\.google\.com\/file\/d\/([^/]+)/);
+        if (m && m[1]) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400`;
+        return url;
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = () => reject(new Error('Gagal membaca file'));
+          reader.readAsDataURL(file);
+        });
+      }
+
       function getAttachmentMeta(fileName) {
         const lower = String(fileName || '').toLowerCase();
         if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) {
@@ -442,7 +463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         const meta = getAttachmentMeta(name || url);
         const iconPart = meta.isImage
-          ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name || 'Foto')}" class="w-6 h-6 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
+          ? `<img src="${escapeHtml(resolvePreviewImgUrl(url))}" alt="${escapeHtml(name || 'Foto')}" class="w-6 h-6 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
           : `<i data-lucide="${meta.icon}" class="w-3.5 h-3.5 shrink-0"></i>`;
         return `
           <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(name || meta.type)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${meta.badgeCls} hover:opacity-85 transition-opacity max-w-[210px]">
@@ -471,7 +492,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               ${files.map((file) => {
                 const meta = getAttachmentMeta(file.file_name);
                 const thumb = meta.isImage
-                  ? `<img src="${escapeHtml(file.public_url)}" alt="${escapeHtml(file.file_name)}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
+                  ? `<img src="${escapeHtml(resolvePreviewImgUrl(file.public_url))}" alt="${escapeHtml(file.file_name)}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
                   : `<div class="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0"><i data-lucide="${meta.icon}" class="w-5 h-5 text-slate-600 dark:text-slate-300"></i></div>`;
                 return `
                   <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -871,6 +892,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (aName) aName.value = cfg.adminName;
           if (aRole) aRole.value = cfg.adminRole;
           if (aPin) aPin.value = appState.adminPin;
+          const gdInput = document.getElementById('settingGdriveScriptUrl');
+          if (gdInput) gdInput.value = cfg.gdriveScriptUrl || '';
           const prevImg = document.getElementById('adminAvatarPreviewImg');
           const prevInit = document.getElementById('adminAvatarPreviewInitials');
           const rmBtn = document.getElementById('removeAdminAvatarBtn');
@@ -1228,7 +1251,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!sb) return;
             const rid = parseInt(btn.getAttribute('data-purge-id'), 10);
             const entry = appState.recycleBin.find((r) => r.id === rid);
-            if (entry && entry.source_table === 'pdf_files' && entry.payload_json && entry.payload_json.storage_path) {
+            if (entry && entry.source_table === 'pdf_files' && entry.payload_json && entry.payload_json.storage_path && !String(entry.payload_json.storage_path).startsWith('gdrive:')) {
               await sb.storage.from(PDF_BUCKET).remove([entry.payload_json.storage_path]);
             }
             await sb.from('recycle_bin').delete().eq('id', rid);
@@ -1294,6 +1317,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               admin_name: document.getElementById('settingAdminName').value.trim() || appState.siteConfig.adminName,
               admin_role: document.getElementById('settingAdminRole').value.trim() || appState.siteConfig.adminRole,
               admin_pin: document.getElementById('adminPinSettingInput').value.trim() || appState.adminPin,
+              gdrive_script_url: (document.getElementById('settingGdriveScriptUrl') ? document.getElementById('settingGdriveScriptUrl').value.trim() : appState.siteConfig.gdriveScriptUrl),
             };
             await sb.from('site_config').update(updates).eq('id', 1);
             await loadAllFromSupabase();
@@ -1318,21 +1342,53 @@ document.addEventListener('DOMContentLoaded', async () => {
           return { ok: false, message: 'Format didukung: PDF, Excel, Word (.doc/.docx), atau Foto (.jpg/.png/.webp)' };
         }
 
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `${moduleId}/${Date.now()}_${safeName}`;
-        const { error: uploadErr } = await sb.storage.from(PDF_BUCKET).upload(storagePath, file, {
-          contentType: file.type || 'application/octet-stream',
-          upsert: false,
-        });
-
-        if (uploadErr) {
-          return { ok: false, message: 'Gagal upload file: ' + uploadErr.message };
-        }
-
-        const { data: pubData } = sb.storage.from(PDF_BUCKET).getPublicUrl(storagePath);
         const sizeText = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(2)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+
+        let finalPublicUrl = '';
+        let finalStoragePath = '';
+        const gdUrl = String(appState.siteConfig.gdriveScriptUrl || '').trim();
+
+        if (gdUrl) {
+          if (file.size > 25 * 1024 * 1024) {
+            return { ok: false, message: 'Ukuran file maksimal 25 MB untuk upload otomatis ke Google Drive.' };
+          }
+          try {
+            const b64 = await fileToBase64(file);
+            const resp = await fetch(gdUrl, {
+              method: 'POST',
+              body: JSON.stringify({
+                fileName: file.name,
+                mimeType: file.type || 'application/octet-stream',
+                base64Data: b64,
+                projectCode: projectCode,
+                moduleId: moduleId,
+              }),
+            });
+            const gdRes = await resp.json();
+            if (!gdRes || !gdRes.ok || !gdRes.publicUrl) {
+              return { ok: false, message: 'Gagal upload ke Google Drive: ' + ((gdRes && gdRes.message) || 'Respon tidak valid') };
+            }
+            finalPublicUrl = gdRes.publicUrl;
+            finalStoragePath = `gdrive:${gdRes.fileId || ''}`;
+          } catch (err) {
+            return { ok: false, message: 'Gagal menghubungi Google Apps Script: ' + (err && err.message ? err.message : err) };
+          }
+        } else {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storagePath = `${moduleId}/${Date.now()}_${safeName}`;
+          const { error: uploadErr } = await sb.storage.from(PDF_BUCKET).upload(storagePath, file, {
+            contentType: file.type || 'application/octet-stream',
+            upsert: false,
+          });
+          if (uploadErr) {
+            return { ok: false, message: 'Gagal upload file: ' + uploadErr.message };
+          }
+          const { data: pubData } = sb.storage.from(PDF_BUCKET).getPublicUrl(storagePath);
+          finalPublicUrl = pubData.publicUrl;
+          finalStoragePath = storagePath;
+        }
 
         if (recordInPdfTable) {
           const { error: dbErr } = await sb.from('pdf_files').insert({
@@ -1340,15 +1396,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             module_id: moduleId,
             file_name: file.name,
             file_size: sizeText,
-            storage_path: storagePath,
-            public_url: pubData.publicUrl,
+            storage_path: finalStoragePath,
+            public_url: finalPublicUrl,
             uploaded_at: nowWIBStamp(),
           });
           if (dbErr) {
             return { ok: false, message: 'Gagal mencatat lampiran: ' + dbErr.message };
           }
         }
-        return { ok: true, publicUrl: pubData.publicUrl, fileName: file.name };
+        return { ok: true, publicUrl: finalPublicUrl, fileName: file.name };
       }
 
       function switchContent(menuId) {
