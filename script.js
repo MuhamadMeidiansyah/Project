@@ -382,7 +382,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       function statusBadgeHtml(status) {
-        if (status === 'Selesai' || status === 'Operasi' || status === 'Hadir' || status === 'Terlaksana' || status === 'Aktif') {
+        if (status === 'Gagal') {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${escapeHtml(status)}</span>`;
+        }
+        if (status === 'Berhasil' || status === 'Selesai' || status === 'Operasi' || status === 'Hadir' || status === 'Terlaksana' || status === 'Aktif') {
           return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHtml(status)}</span>`;
         }
         if (status === 'Pending' || status === 'Cek Hidrolik' || status === 'Izin' || status === 'Terlambat') {
@@ -431,6 +434,22 @@ document.addEventListener('DOMContentLoaded', async () => {
           return { type: 'Word', icon: 'file-text', badgeCls: 'bg-blue-500/15 text-blue-700 dark:text-blue-300', btnText: 'Download Word', isImage: false };
         }
         return { type: 'PDF', icon: 'file-text', badgeCls: 'bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C]', btnText: 'Lihat PDF', isImage: false };
+      }
+
+      function renderInlineFileCell(url, name) {
+        if (!url) {
+          return '<span class="text-xs text-slate-400">Tidak ada file</span>';
+        }
+        const meta = getAttachmentMeta(name || url);
+        const iconPart = meta.isImage
+          ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name || 'Foto')}" class="w-6 h-6 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
+          : `<i data-lucide="${meta.icon}" class="w-3.5 h-3.5 shrink-0"></i>`;
+        return `
+          <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(name || meta.type)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${meta.badgeCls} hover:opacity-85 transition-opacity max-w-[210px]">
+            ${iconPart}
+            <span class="truncate">${escapeHtml(name || meta.btnText)}</span>
+          </a>
+        `;
       }
 
       function renderPdfAttachments(menuId) {
@@ -602,8 +621,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           const items = filterByProject(appState.dailyReports);
           rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
             <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.code)} — ${escapeHtml(r.description)}</p><p class="text-xs text-slate-500">${escapeHtml(r.supervisor)} • ${escapeHtml(r.date_label)}</p></div>
-              ${statusBadgeHtml(r.status)}
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.code)} — ${escapeHtml(r.description)}</p><p class="text-xs text-slate-500">${escapeHtml(r.date_label)}</p></div>
+              <div class="flex flex-wrap items-center gap-2">${renderInlineFileCell(r.attachment_url, r.attachment_name)}${statusBadgeHtml(r.status)}</div>
             </div>`).join('')}</div>` : '';
         } else if (activeDetailTab === 'toolbox') {
           const items = filterByProject(appState.toolboxes);
@@ -699,8 +718,8 @@ document.addEventListener('DOMContentLoaded', async () => {
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-mono text-xs text-[#3B82F6] dark:text-[#38BDF8]">${escapeHtml(item.code)}</td>
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.description)}</td>
-                <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.supervisor)}</td>
                 <td class="py-4 px-5 text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(item.date_label)}</td>
+                <td class="py-4 px-5 whitespace-nowrap">${renderInlineFileCell(item.attachment_url, item.attachment_name)}</td>
                 <td class="py-4 px-5 whitespace-nowrap">${statusBadgeHtml(item.status)}</td>
                 <td class="py-4 px-5 text-right whitespace-nowrap">${deleteBtnHtml('daily_reports', item.id)}</td>
               </tr>
@@ -1285,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       // === Helper Upload Lampiran (PDF / Excel / Word / Foto) ke Supabase Storage ===
-      async function uploadModuleAttachment(moduleId, file, projectCode) {
+      async function uploadModuleAttachment(moduleId, file, projectCode, recordInPdfTable = true) {
         if (!file || !moduleId || !sb) return { ok: true };
         const lowerName = file.name.toLowerCase();
         const isAllowed = /\.(pdf|xlsx|xls|csv|doc|docx|jpg|jpeg|png|webp)$/.test(lowerName)
@@ -1315,20 +1334,21 @@ document.addEventListener('DOMContentLoaded', async () => {
           ? `${(file.size / 1048576).toFixed(2)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
-        const { error: dbErr } = await sb.from('pdf_files').insert({
-          project_code: projectCode,
-          module_id: moduleId,
-          file_name: file.name,
-          file_size: sizeText,
-          storage_path: storagePath,
-          public_url: pubData.publicUrl,
-          uploaded_at: nowWIBStamp(),
-        });
-
-        if (dbErr) {
-          return { ok: false, message: 'Gagal mencatat lampiran: ' + dbErr.message };
+        if (recordInPdfTable) {
+          const { error: dbErr } = await sb.from('pdf_files').insert({
+            project_code: projectCode,
+            module_id: moduleId,
+            file_name: file.name,
+            file_size: sizeText,
+            storage_path: storagePath,
+            public_url: pubData.publicUrl,
+            uploaded_at: nowWIBStamp(),
+          });
+          if (dbErr) {
+            return { ok: false, message: 'Gagal mencatat lampiran: ' + dbErr.message };
+          }
         }
-        return { ok: true };
+        return { ok: true, publicUrl: pubData.publicUrl, fileName: file.name };
       }
 
       function switchContent(menuId) {
@@ -1400,8 +1420,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             fields: `
               <div><label class="${labelClass}">Kode Laporan</label><input name="code" required value="#DR-${2041 + appState.dailyReports.length}" class="${inputClass}" /></div>
               <div><label class="${labelClass}">Uraian Pekerjaan</label><input name="desc" required placeholder="Contoh: Pengecoran Saluran Sektor C" class="${inputClass}" /></div>
-              <div><label class="${labelClass}">Nama Pengawas</label><input name="supervisor" required placeholder="Contoh: Ir. Hendra Wijaya" class="${inputClass}" /></div>
-              <div><label class="${labelClass}">Status</label><select name="status" class="${inputClass}"><option value="Pending">Pending</option><option value="Diproses">Diproses</option><option value="Selesai">Selesai</option></select></div>
             `,
           },
           'timesheet': {
@@ -1485,15 +1503,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).format(now).replace(/\./g, ':');
 
         const activeProjCode = (getActiveProject() && getActiveProject().code) || appState.activeProjectId || 'PRJ-01';
+        const attachInput = document.getElementById('modalAttachmentInput');
+        const attachFile = attachInput && attachInput.files && attachInput.files[0];
+
         let res;
+        let drHandledAttach = false;
         if (activeAddType === 'daily-report') {
+          let attUrl = '';
+          let attName = '';
+          let uploadStatus = 'Pending';
+          if (attachFile) {
+            showToast(`Mengunggah lampiran "${attachFile.name}"...`);
+            const upRes = await uploadModuleAttachment('daily-report', attachFile, activeProjCode, false);
+            if (!upRes.ok) {
+              uploadStatus = 'Gagal';
+              showToast(upRes.message);
+            } else {
+              attUrl = upRes.publicUrl || '';
+              attName = upRes.fileName || attachFile.name;
+              uploadStatus = 'Berhasil';
+              drHandledAttach = true;
+            }
+          }
           res = await sb.from('daily_reports').insert({
             project_code: activeProjCode,
             code: fd.get('code'),
             description: fd.get('desc'),
-            supervisor: fd.get('supervisor'),
+            supervisor: '-',
             date_label: shortDate,
-            status: fd.get('status'),
+            status: uploadStatus,
+            attachment_url: attUrl,
+            attachment_name: attName,
           });
         } else if (activeAddType === 'timesheet') {
           res = await sb.from('timesheets').insert({
@@ -1539,10 +1579,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           return;
         }
 
-        const attachInput = document.getElementById('modalAttachmentInput');
-        const attachFile = attachInput && attachInput.files && attachInput.files[0];
-        let attachMsg = '';
-        if (attachFile) {
+        let attachMsg = drHandledAttach ? ' beserta lampiran file' : '';
+        if (attachFile && !drHandledAttach) {
           showToast(`Mengunggah lampiran "${attachFile.name}"...`);
           const upRes = await uploadModuleAttachment(activeAddType, attachFile, activeProjCode);
           if (!upRes.ok) {
