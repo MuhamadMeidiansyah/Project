@@ -539,6 +539,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <button type="button" data-open-project="${escapeHtml(prj.code)}" class="open-project-detail-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-80">Buka Rincian</button>
+                <button type="button" data-edit-project-id="${escapeHtml(prj.id)}" class="edit-project-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:opacity-80">Ubah Kode</button>
                 ${!isActive ? `<button type="button" data-activate-project="${escapeHtml(prj.code)}" class="activate-project-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#3B82F6]/10 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] hover:opacity-80">Jadikan Aktif</button>` : ''}
                 ${appState.projects.length > 1 ? deleteBtnHtml('projects', prj.id) : ''}
               </div>
@@ -1065,26 +1066,68 @@ document.addEventListener('DOMContentLoaded', async () => {
           addProjectForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!sb) return;
+            const manualCode = (document.getElementById('newProjectCode')?.value || '').trim().toUpperCase();
             const pName = document.getElementById('newProjectName').value.trim();
             const pLoc = document.getElementById('newProjectLocation').value.trim();
             const pProg = Math.min(100, Math.max(0, parseInt(document.getElementById('newProjectProgress').value, 10) || 0));
-            const maxNum = appState.projects.reduce((mx, p) => {
-              const m = String(p.code || '').match(/(\d+)$/);
-              return Math.max(mx, m ? parseInt(m[1], 10) : 0);
-            }, 0);
-            const nextCode = `PRJ-${String(maxNum + 1).padStart(2, '0')}`;
-            const { error } = await sb.from('projects').insert({ code: nextCode, name: pName, location: pLoc, progress: pProg, status: 'Aktif' });
+            if (!manualCode) {
+              showToast('Masukkan Kode Project terlebih dahulu');
+              return;
+            }
+            if (appState.projects.some((p) => String(p.code || '').toUpperCase() === manualCode)) {
+              showToast(`Kode Project "${manualCode}" sudah dipakai, gunakan kode lain`);
+              return;
+            }
+            const { error } = await sb.from('projects').insert({ code: manualCode, name: pName, location: pLoc, progress: pProg, status: 'Aktif' });
             if (error) {
               showToast('Gagal menambah project: ' + error.message);
               return;
             }
-            await sb.from('site_config').update({ active_project_id: nextCode }).eq('id', 1);
+            await sb.from('site_config').update({ active_project_id: manualCode }).eq('id', 1);
             await loadAllFromSupabase();
-            appState.activeProjectId = nextCode;
-            showToast(`Project "${pName}" dibuat — membuka rincian modul project`);
+            appState.activeProjectId = manualCode;
+            showToast(`Project "${manualCode}" dibuat — membuka rincian modul project`);
             switchContent('project-detail');
           });
         }
+
+        mainContent.querySelectorAll('.edit-project-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!sb) return;
+            const pid = parseInt(btn.getAttribute('data-edit-project-id'), 10);
+            const prj = appState.projects.find((p) => p.id === pid);
+            if (!prj) return;
+            const input = prompt(`Ubah Kode Project untuk "${prj.name}":`, prj.code);
+            if (input === null) return;
+            const newCode = input.trim().toUpperCase();
+            if (!newCode) {
+              showToast('Kode Project tidak boleh kosong');
+              return;
+            }
+            if (newCode === prj.code) return;
+            if (appState.projects.some((p) => p.id !== pid && String(p.code || '').toUpperCase() === newCode)) {
+              showToast(`Kode Project "${newCode}" sudah dipakai project lain`);
+              return;
+            }
+            const oldCode = prj.code;
+            const { error } = await sb.from('projects').update({ code: newCode }).eq('id', pid);
+            if (error) {
+              showToast('Gagal mengubah kode: ' + error.message);
+              return;
+            }
+            const scopedTables = ['dashboard_progress', 'daily_reports', 'timesheets', 'attendances', 'weathers', 'toolboxes', 'pdf_files'];
+            for (const tbl of scopedTables) {
+              await sb.from(tbl).update({ project_code: newCode }).eq('project_code', oldCode);
+            }
+            if (appState.activeProjectId === oldCode) {
+              await sb.from('site_config').update({ active_project_id: newCode }).eq('id', 1);
+              appState.activeProjectId = newCode;
+            }
+            await loadAllFromSupabase();
+            showToast(`Kode project diubah dari ${oldCode} menjadi ${newCode}`);
+            switchContent('settings');
+          });
+        });
 
         const activePrjCardBtn = document.getElementById('activeProjectCardBtn');
         if (activePrjCardBtn) {
