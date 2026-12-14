@@ -391,7 +391,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (status === 'Berhasil' || status === 'Selesai' || status === 'Operasi' || status === 'Hadir' || status === 'Terlaksana' || status === 'Aktif') {
           return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHtml(status)}</span>`;
         }
-        if (status === 'Pending' || status === 'Cek Hidrolik' || status === 'Izin' || status === 'Terlambat') {
+        if (status === 'Pending' || status === 'Maintenance/Perbaikan' || status === 'Cek Hidrolik' || status === 'Izin' || status === 'Terlambat') {
           return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F97316]/15 text-[#F97316] dark:bg-[#FB923C]/15 dark:text-[#FB923C]"><span class="w-1.5 h-1.5 rounded-full bg-[#F97316] dark:bg-[#FB923C]"></span>${escapeHtml(status)}</span>`;
         }
         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#3B82F6]/15 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]"><span class="w-1.5 h-1.5 rounded-full bg-[#3B82F6] dark:bg-[#38BDF8]"></span>${escapeHtml(status)}</span>`;
@@ -736,7 +736,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const items = filterByProject(appState.timesheets);
           rowsHtml = items.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-700/60">${items.map((r) => `
             <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.unit)} (${escapeHtml(r.operator)})</p><p class="text-xs text-slate-500">${escapeHtml(r.hours)} Jam • BBM ${escapeHtml(r.fuel)} L</p></div>
+              <div><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(r.unit)} (${escapeHtml(r.operator)})</p><p class="text-xs text-slate-500">Perusahaan: <strong>${escapeHtml(r.company || '-')}</strong> • ${escapeHtml(r.hours)} Jam • BBM ${escapeHtml(r.fuel)} L</p></div>
               ${statusBadgeHtml(r.condition)}
             </div>`).join('')}</div>` : '';
         } else if (activeDetailTab === 'attendance') {
@@ -869,6 +869,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             tbody.innerHTML = filterByProject(appState.timesheets).map((item) => `
               <tr class="searchable-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                 <td class="py-4 px-5 font-medium text-slate-900 dark:text-white">${escapeHtml(item.unit)}</td>
+                <td class="py-4 px-5 font-medium text-slate-700 dark:text-slate-200">${escapeHtml(item.company || '-')}</td>
                 <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.operator)}</td>
                 <td class="py-4 px-5">${escapeHtml(item.hours)} Jam</td>
                 <td class="py-4 px-5">${escapeHtml(item.fuel)} L</td>
@@ -1132,8 +1133,8 @@ document.addEventListener('DOMContentLoaded', async () => {
               const rows = filterByDateRange(filterByProject(appState.dailyReports)).map((d) => [d.code, d.description, d.date_label, d.attachment_name || '-', d.status]);
               exportCsvFile(`Daily-Report-${projCode}.csv`, ['Kode', 'Uraian Pekerjaan', 'Tanggal', 'File', 'Status'], rows);
             } else if (kind === 'timesheet') {
-              const rows = filterByProject(appState.timesheets).map((t) => [t.unit, t.operator, t.hours, t.fuel, t.condition]);
-              exportCsvFile(`Timesheet-${projCode}.csv`, ['Unit', 'Operator', 'Durasi (Jam)', 'BBM (L)', 'Kondisi'], rows);
+              const rows = filterByProject(appState.timesheets).map((t) => [t.unit, t.company || '-', t.operator, t.hours, t.fuel, t.condition]);
+              exportCsvFile(`Timesheet-${projCode}.csv`, ['Unit', 'Perusahaan', 'Operator', 'Durasi (Jam)', 'BBM (L)', 'Kondisi'], rows);
             } else if (kind === 'attendance') {
               const rows = sortAttendancesByCompany(filterByProject(appState.attendances)).map((a) => [a.name, a.role, a.company || '-', a.status]);
               exportCsvFile(`Attendance-${projCode}.csv`, ['Nama Personel', 'Jabatan', 'Perusahaan', 'Status'], rows);
@@ -1746,12 +1747,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             title: 'Tambah Timesheet Alat Berat',
             fields: `
               <div><label class="${labelClass}">Unit Alat Berat</label><input name="unit" required placeholder="Contoh: Excavator PC-200" class="${inputClass}" /></div>
-              <div><label class="${labelClass}">Nama Operator</label><input name="operator" required placeholder="Contoh: Surya Darma" class="${inputClass}" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="${labelClass}">Perusahaan</label><input name="company" required placeholder="Contoh: PT Karya Mandiri" class="${inputClass}" /></div>
+                <div><label class="${labelClass}">Nama Operator</label><input name="operator" required placeholder="Contoh: Surya Darma" class="${inputClass}" /></div>
+              </div>
               <div class="grid grid-cols-2 gap-3">
                 <div><label class="${labelClass}">Durasi (Jam)</label><input name="hours" type="number" step="0.5" min="0.5" required value="8.0" class="${inputClass}" /></div>
                 <div><label class="${labelClass}">BBM (Liter)</label><input name="fuel" type="number" min="1" required value="120" class="${inputClass}" /></div>
               </div>
-              <div><label class="${labelClass}">Kondisi Unit</label><select name="condition" class="${inputClass}"><option value="Operasi">Operasi</option><option value="Cek Hidrolik">Cek Hidrolik</option><option value="Standby">Standby</option></select></div>
+              <div><label class="${labelClass}">Kondisi Unit</label><select name="condition" class="${inputClass}"><option value="Operasi">Operasi</option><option value="Maintenance/Perbaikan">Maintenance/Perbaikan</option><option value="Standby">Standby</option></select></div>
             `,
           },
           'attendance': {
@@ -1859,6 +1863,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           res = await sb.from('timesheets').insert({
             project_code: activeProjCode,
             unit: fd.get('unit'),
+            company: String(fd.get('company') || '-').trim() || '-',
             operator: fd.get('operator'),
             hours: parseFloat(fd.get('hours')) || 0,
             fuel: parseInt(fd.get('fuel'), 10) || 0,
