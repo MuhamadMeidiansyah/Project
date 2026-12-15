@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         dashboardProgress: [],
         dailyReports: [],
         timesheets: [],
+        timesheetLogs: [],
         attendances: [],
         weathers: [],
         toolboxes: [],
@@ -214,7 +215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       async function loadAllFromSupabase() {
         if (!sb) return;
         try {
-          const [cfgRes, prjRes, dashRes, drRes, tsRes, attRes, wRes, tbRes, pdfRes] = await Promise.all([
+          const [cfgRes, prjRes, dashRes, drRes, tsRes, attRes, wRes, tbRes, pdfRes, tsLogRes] = await Promise.all([
             sb.from('site_config').select('*').eq('id', 1).maybeSingle(),
             sb.from('projects').select('*').order('id', { ascending: false }),
             sb.from('dashboard_progress').select('*').order('id', { ascending: false }),
@@ -224,6 +225,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sb.from('weathers').select('*').order('id', { ascending: true }),
             sb.from('toolboxes').select('*').order('id', { ascending: false }),
             sb.from('pdf_files').select('*').order('id', { ascending: false }),
+            sb.from('timesheet_logs').select('*').order('id', { ascending: false }),
           ]);
 
           if (cfgRes.error) {
@@ -250,6 +252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (attRes.data) appState.attendances = attRes.data;
           if (wRes.data) appState.weathers = wRes.data;
           if (tbRes.data) appState.toolboxes = tbRes.data;
+          if (tsLogRes && tsLogRes.data) appState.timesheetLogs = tsLogRes.data;
 
           appState.pdfFiles = { 'daily-report': [], 'timesheet': [], 'attendance': [], 'weather': [], 'toolbox': [] };
           if (pdfRes.data) {
@@ -499,6 +502,111 @@ document.addEventListener('DOMContentLoaded', async () => {
           return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F97316]/15 text-[#F97316] dark:bg-[#FB923C]/15 dark:text-[#FB923C]"><span class="w-1.5 h-1.5 rounded-full bg-[#F97316] dark:bg-[#FB923C]"></span>${escapeHtml(status)}</span>`;
         }
         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#3B82F6]/15 text-[#3B82F6] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]"><span class="w-1.5 h-1.5 rounded-full bg-[#3B82F6] dark:bg-[#38BDF8]"></span>${escapeHtml(status)}</span>`;
+      }
+
+      function editBtnHtml(tableName, rowId) {
+        const lockIcon = appState.isLoggedIn ? '' : '<i data-lucide="lock" class="w-3 h-3 opacity-70"></i>';
+        return `
+          <button type="button" data-edit-table="${escapeHtml(tableName)}" data-row-id="${escapeHtml(rowId)}" class="edit-item-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#3B82F6] dark:text-[#38BDF8] bg-[#3B82F6]/10 dark:bg-[#38BDF8]/15 hover:opacity-80 transition-opacity mr-1">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit ${lockIcon}
+          </button>
+        `;
+      }
+
+      function formatDurationWIB(startIso, endIso) {
+        const s = startIso ? new Date(startIso).getTime() : NaN;
+        const e = endIso ? new Date(endIso).getTime() : Date.now();
+        if (Number.isNaN(s) || e <= s) return '< 1 menit';
+        const mins = Math.floor((e - s) / 60000);
+        const days = Math.floor(mins / 1440);
+        const hrs = Math.floor((mins % 1440) / 60);
+        const remMins = mins % 60;
+        const parts = [];
+        if (days > 0) parts.push(`${days} hari`);
+        if (hrs > 0) parts.push(`${hrs} jam`);
+        if (remMins > 0 || parts.length === 0) parts.push(`${remMins} menit`);
+        return parts.join(' ');
+      }
+
+      function formatDateTimeWIB(isoStr) {
+        if (!isoStr) return '-';
+        try {
+          return new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(isoStr)) + ' WIB';
+        } catch (_e) {
+          return String(isoStr);
+        }
+      }
+
+      const dashboardCharts = { equip: null, att: null };
+
+      function renderDashboardCharts() {
+        if (typeof window.Chart === 'undefined') return;
+        const isDark = document.documentElement.classList.contains('dark');
+        const textColor = isDark ? '#CBD5E1' : '#475569';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+        const eqCanvas = document.getElementById('dashEquipmentChart');
+        if (eqCanvas) {
+          if (dashboardCharts.equip) dashboardCharts.equip.destroy();
+          const projTs = filterByProject(appState.timesheets).slice(0, 6);
+          const labels = projTs.length ? projTs.map((t) => t.unit) : ['Belum ada data'];
+          const hoursData = projTs.length ? projTs.map((t) => Number(t.hours || 0)) : [0];
+          const fuelData = projTs.length ? projTs.map((t) => Number(t.fuel || 0)) : [0];
+          dashboardCharts.equip = new window.Chart(eqCanvas, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Durasi (Jam)', data: hoursData, backgroundColor: '#3B82F6', borderRadius: 6, yAxisID: 'y' },
+                { label: 'BBM (Liter)', data: fuelData, backgroundColor: '#F97316', borderRadius: 6, yAxisID: 'y1' },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: textColor, boxWidth: 12, font: { size: 11 } } } },
+              scales: {
+                x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+                y: { position: 'left', ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } },
+                y1: { position: 'right', ticks: { color: textColor, font: { size: 11 } }, grid: { drawOnChartArea: false } },
+              },
+            },
+          });
+        }
+
+        const attCanvas = document.getElementById('dashAttendanceChart');
+        if (attCanvas) {
+          if (dashboardCharts.att) dashboardCharts.att.destroy();
+          const projAtt = filterByProject(appState.attendances);
+          const hadir = projAtt.filter((a) => a.status === 'Hadir').length;
+          const terlambat = projAtt.filter((a) => a.status === 'Terlambat').length;
+          const izin = projAtt.filter((a) => a.status === 'Izin').length;
+          const hasAny = hadir + terlambat + izin > 0;
+          dashboardCharts.att = new window.Chart(attCanvas, {
+            type: 'doughnut',
+            data: {
+              labels: hasAny ? ['Hadir', 'Terlambat', 'Izin'] : ['Belum ada data'],
+              datasets: [{
+                data: hasAny ? [hadir, terlambat, izin] : [1],
+                backgroundColor: hasAny ? ['#10B981', '#F59E0B', '#F97316'] : [isDark ? '#334155' : '#E2E8F0'],
+                borderWidth: 0,
+              }],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '64%',
+              plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, font: { size: 11 } } } },
+            },
+          });
+        }
       }
 
       function deleteBtnHtml(tableName, rowId) {
@@ -935,6 +1043,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               : 'w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0';
           }
 
+          renderDashboardCharts();
           const feedEl = document.getElementById('dashboardRecentFeed');
           if (feedEl) {
             const recentItems = [
@@ -996,7 +1105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td class="py-4 px-5 text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(item.date_label)}</td>
                 <td class="py-4 px-5 whitespace-nowrap">${renderInlineFileCell(item.attachment_url, item.attachment_name)}</td>
                 <td class="py-4 px-5 whitespace-nowrap">${statusBadgeHtml(item.status)}</td>
-                <td class="py-4 px-5 text-right whitespace-nowrap">${deleteBtnHtml('daily_reports', item.id)}</td>
+                <td class="py-4 px-5 text-right whitespace-nowrap">${editBtnHtml('daily_reports', item.id)}${deleteBtnHtml('daily_reports', item.id)}</td>
               </tr>
             `).join('');
           }
@@ -1016,7 +1125,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td class="py-4 px-5">${escapeHtml(item.hours)} Jam</td>
                 <td class="py-4 px-5">${escapeHtml(item.fuel)} L</td>
                 <td class="py-4 px-5 whitespace-nowrap">${statusBadgeHtml(item.condition)}</td>
-                <td class="py-4 px-5 text-right whitespace-nowrap">${deleteBtnHtml('timesheets', item.id)}</td>
+                <td class="py-4 px-5 text-right whitespace-nowrap">
+                  <button type="button" data-ts-id="${escapeHtml(item.id)}" class="view-ts-logs-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 hover:opacity-80 transition-opacity mr-1">
+                    <i data-lucide="history" class="w-3.5 h-3.5"></i> Riwayat
+                  </button>${editBtnHtml('timesheets', item.id)}${deleteBtnHtml('timesheets', item.id)}
+                </td>
               </tr>
             `).join('');
           }
@@ -1046,7 +1159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td class="py-4 px-5 text-slate-600 dark:text-slate-300">${escapeHtml(item.role)}</td>
                 <td class="py-4 px-5 font-medium text-slate-700 dark:text-slate-200">${escapeHtml(item.company || '-')}</td>
                 <td class="py-4 px-5 whitespace-nowrap">${statusBadgeHtml(item.status)}</td>
-                <td class="py-4 px-5 text-right whitespace-nowrap">${deleteBtnHtml('attendances', item.id)}</td>
+                <td class="py-4 px-5 text-right whitespace-nowrap">${editBtnHtml('attendances', item.id)}${deleteBtnHtml('attendances', item.id)}</td>
               </tr>
             `).join('');
           }
@@ -1073,7 +1186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                   <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(item.detail)}</p>
                 </div>
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex justify-end">
-                  ${deleteBtnHtml('weathers', item.id)}
+                  ${editBtnHtml('weathers', item.id)}${deleteBtnHtml('weathers', item.id)}
                 </div>
               </div>
             `).join('');
@@ -1092,7 +1205,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">${escapeHtml(item.topic)}</h3>
                 <p class="text-xs text-slate-600 dark:text-slate-300">Pembicara: ${escapeHtml(item.speaker)} • ${escapeHtml(item.participants)}</p>
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex justify-end">
-                  ${deleteBtnHtml('toolboxes', item.id)}
+                  ${editBtnHtml('toolboxes', item.id)}${deleteBtnHtml('toolboxes', item.id)}
                 </div>
               </div>
             `).join('');
@@ -1317,6 +1430,32 @@ document.addEventListener('DOMContentLoaded', async () => {
             activeUploadModule = btn.getAttribute('data-upload-module');
             pdfFileInput.value = '';
             pdfFileInput.click();
+          });
+        });
+
+        // Riwayat Maintenance/Perbaikan Unit Timesheet
+        mainContent.querySelectorAll('.view-ts-logs-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tsId = parseInt(btn.getAttribute('data-ts-id'), 10);
+            const row = appState.timesheets.find((t) => t.id === tsId);
+            if (!row) return;
+            openTsHistoryModal(row);
+          });
+        });
+
+        // Edit Item -> Hanya Admin
+        mainContent.querySelectorAll('.edit-item-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!appState.isLoggedIn) {
+              openLoginModal('Login Admin diperlukan untuk mengedit data laporan.');
+              return;
+            }
+            const tableName = btn.getAttribute('data-edit-table');
+            const rowId = parseInt(btn.getAttribute('data-row-id'), 10);
+            const list = getStateArrayByTable(tableName);
+            const row = list.find((item) => item.id === rowId);
+            if (!row) return;
+            openEditModal(tableName, row);
           });
         });
 
@@ -2021,6 +2160,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             attachment_name: attName,
           });
         } else if (activeAddType === 'timesheet') {
+          const cond = fd.get('condition');
+          const nowIso = new Date().toISOString();
           res = await sb.from('timesheets').insert({
             project_code: activeProjCode,
             unit: fd.get('unit'),
@@ -2028,8 +2169,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             operator: fd.get('operator'),
             hours: parseFloat(fd.get('hours')) || 0,
             fuel: parseInt(fd.get('fuel'), 10) || 0,
-            condition: fd.get('condition'),
-          });
+            condition: cond,
+            maintenance_started_at: cond === 'Maintenance/Perbaikan' ? nowIso : null,
+          }).select().single();
+          if (res && !res.error && res.data && cond === 'Maintenance/Perbaikan') {
+            await sb.from('timesheet_logs').insert({
+              timesheet_id: res.data.id,
+              project_code: activeProjCode,
+              unit: res.data.unit,
+              company: res.data.company || '-',
+              from_condition: 'Baru',
+              to_condition: 'Maintenance/Perbaikan',
+              started_at: nowIso,
+              duration_label: 'Sedang Perbaikan',
+              note: 'Unit masuk Maintenance/Perbaikan',
+            });
+          }
         } else if (activeAddType === 'attendance') {
           res = await sb.from('attendances').insert({
             project_code: activeProjCode,
@@ -2202,6 +2357,226 @@ document.addEventListener('DOMContentLoaded', async () => {
         mobileSearchBtn.addEventListener('click', () => {
           window.scrollTo({ top: 0, behavior: 'smooth' });
           searchInput.focus();
+        });
+      }
+
+      let activeEditMeta = null;
+      const editModal = document.getElementById('editModal');
+      const editModalTitle = document.getElementById('editModalTitle');
+      const editModalFields = document.getElementById('editModalFields');
+      const editModalForm = document.getElementById('editModalForm');
+
+      function openEditModal(tableName, row) {
+        if (!editModal || !editModalFields) return;
+        activeEditMeta = { tableName, row };
+        const ic = 'w-full px-3.5 py-2 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]';
+        const lc = 'block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1';
+        let title = 'Edit Data';
+        let html = '';
+
+        if (tableName === 'daily_reports') {
+          title = `Edit Daily Report (${row.code})`;
+          html = `
+            <div><label class="${lc}">Kode</label><input name="code" required value="${escapeHtml(row.code)}" class="${ic}" /></div>
+            <div><label class="${lc}">Uraian Pekerjaan</label><input name="description" required value="${escapeHtml(row.description)}" class="${ic}" /></div>
+            <div><label class="${lc}">Status Upload</label><select name="status" class="${ic}">
+              <option value="Berhasil" ${row.status === 'Berhasil' ? 'selected' : ''}>Berhasil</option>
+              <option value="Pending" ${row.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Gagal" ${row.status === 'Gagal' ? 'selected' : ''}>Gagal</option>
+            </select></div>`;
+        } else if (tableName === 'timesheets') {
+          title = `Edit Timesheet (${row.unit})`;
+          html = `
+            <div><label class="${lc}">Unit Alat Berat</label><input name="unit" required value="${escapeHtml(row.unit)}" class="${ic}" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="${lc}">Perusahaan</label><input name="company" required value="${escapeHtml(row.company || '-')}" class="${ic}" /></div>
+              <div><label class="${lc}">Operator</label><input name="operator" required value="${escapeHtml(row.operator)}" class="${ic}" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="${lc}">Durasi (Jam)</label><input name="hours" type="number" step="0.5" min="0" required value="${escapeHtml(row.hours)}" class="${ic}" /></div>
+              <div><label class="${lc}">BBM (Liter)</label><input name="fuel" type="number" min="0" required value="${escapeHtml(row.fuel)}" class="${ic}" /></div>
+            </div>
+            <div><label class="${lc}">Kondisi Unit</label><select name="condition" class="${ic}">
+              <option value="Operasi" ${row.condition === 'Operasi' ? 'selected' : ''}>Operasi</option>
+              <option value="Maintenance/Perbaikan" ${row.condition === 'Maintenance/Perbaikan' ? 'selected' : ''}>Maintenance/Perbaikan</option>
+              <option value="Standby" ${row.condition === 'Standby' ? 'selected' : ''}>Standby</option>
+            </select></div>
+            <div><label class="${lc}">Catatan Perubahan / Perbaikan</label><input name="note" placeholder="Contoh: Penggantian selang hidrolik selesai" value="${escapeHtml(row.maintenance_note || '')}" class="${ic}" /></div>`;
+        } else if (tableName === 'attendances') {
+          title = `Edit Absensi (${row.name})`;
+          html = `
+            <div><label class="${lc}">Nama Personel</label><input name="name" required value="${escapeHtml(row.name)}" class="${ic}" /></div>
+            <div><label class="${lc}">Jabatan</label><input name="role" required value="${escapeHtml(row.role)}" class="${ic}" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="${lc}">Perusahaan</label><input name="company" required value="${escapeHtml(row.company || '-')}" class="${ic}" /></div>
+              <div><label class="${lc}">Status</label><select name="status" class="${ic}">
+                <option value="Hadir" ${row.status === 'Hadir' ? 'selected' : ''}>Hadir</option>
+                <option value="Terlambat" ${row.status === 'Terlambat' ? 'selected' : ''}>Terlambat</option>
+                <option value="Izin" ${row.status === 'Izin' ? 'selected' : ''}>Izin</option>
+              </select></div>
+            </div>`;
+        } else if (tableName === 'weathers') {
+          title = `Edit Cuaca (${row.session_label})`;
+          html = `
+            <div><label class="${lc}">Sesi Waktu</label><input name="session_label" required value="${escapeHtml(row.session_label)}" class="${ic}" /></div>
+            <div><label class="${lc}">Kondisi Cuaca</label><input name="condition" required value="${escapeHtml(row.condition)}" class="${ic}" /></div>
+            <div><label class="${lc}">Keterangan</label><input name="detail" required value="${escapeHtml(row.detail)}" class="${ic}" /></div>`;
+        } else if (tableName === 'toolboxes') {
+          title = 'Edit ToolBox Meeting';
+          html = `
+            <div><label class="${lc}">Topik Briefing</label><input name="topic" required value="${escapeHtml(row.topic)}" class="${ic}" /></div>
+            <div><label class="${lc}">Pembicara</label><input name="speaker" required value="${escapeHtml(row.speaker)}" class="${ic}" /></div>
+            <div><label class="${lc}">Peserta</label><input name="participants" required value="${escapeHtml(row.participants)}" class="${ic}" /></div>
+            <div><label class="${lc}">Status</label><select name="status" class="${ic}">
+              <option value="Terlaksana" ${row.status === 'Terlaksana' ? 'selected' : ''}>Terlaksana</option>
+              <option value="Terjadwal" ${row.status === 'Terjadwal' ? 'selected' : ''}>Terjadwal</option>
+            </select></div>`;
+        }
+
+        if (editModalTitle) editModalTitle.textContent = title;
+        editModalFields.innerHTML = html;
+        editModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      const closeEditModal = () => { if (editModal) editModal.classList.add('hidden'); };
+      const closeEditBtn = document.getElementById('closeEditModalBtn');
+      const cancelEditBtn = document.getElementById('cancelEditModalBtn');
+      if (closeEditBtn) closeEditBtn.addEventListener('click', closeEditModal);
+      if (cancelEditBtn) cancelEditBtn.addEventListener('click', closeEditModal);
+
+      if (editModalForm) {
+        editModalForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!sb || !activeEditMeta) return;
+          const { tableName, row } = activeEditMeta;
+          const fd = new FormData(editModalForm);
+          let upd = {};
+
+          if (tableName === 'daily_reports') {
+            upd = { code: fd.get('code'), description: fd.get('description'), status: fd.get('status') };
+          } else if (tableName === 'timesheets') {
+            const oldCond = row.condition;
+            const newCond = fd.get('condition');
+            const note = String(fd.get('note') || '').trim() || '-';
+            const nowIso = new Date().toISOString();
+            upd = {
+              unit: fd.get('unit'),
+              company: String(fd.get('company') || '-').trim() || '-',
+              operator: fd.get('operator'),
+              hours: parseFloat(fd.get('hours')) || 0,
+              fuel: parseInt(fd.get('fuel'), 10) || 0,
+              condition: newCond,
+              maintenance_note: note === '-' ? '' : note,
+            };
+            if (oldCond !== 'Maintenance/Perbaikan' && newCond === 'Maintenance/Perbaikan') {
+              upd.maintenance_started_at = nowIso;
+              await sb.from('timesheet_logs').insert({
+                timesheet_id: row.id,
+                project_code: row.project_code || 'PRJ-01',
+                unit: upd.unit,
+                company: upd.company,
+                from_condition: oldCond,
+                to_condition: newCond,
+                started_at: nowIso,
+                duration_label: 'Sedang Perbaikan',
+                note,
+              });
+            } else if (oldCond === 'Maintenance/Perbaikan' && newCond !== 'Maintenance/Perbaikan') {
+              const startIso = row.maintenance_started_at || row.created_at || nowIso;
+              const durLabel = formatDurationWIB(startIso, nowIso);
+              upd.maintenance_started_at = null;
+              await sb.from('timesheet_logs').insert({
+                timesheet_id: row.id,
+                project_code: row.project_code || 'PRJ-01',
+                unit: upd.unit,
+                company: upd.company,
+                from_condition: oldCond,
+                to_condition: newCond,
+                started_at: startIso,
+                ended_at: nowIso,
+                duration_label: durLabel,
+                note: note !== '-' ? note : 'Perbaikan selesai, unit kembali beroperasi',
+              });
+            }
+          } else if (tableName === 'attendances') {
+            upd = {
+              name: fd.get('name'),
+              role: fd.get('role'),
+              company: String(fd.get('company') || '-').trim() || '-',
+              status: fd.get('status'),
+            };
+          } else if (tableName === 'weathers') {
+            const cond = String(fd.get('condition') || '');
+            upd = {
+              session_label: fd.get('session_label'),
+              condition: cond,
+              detail: fd.get('detail'),
+              urgent: cond.toLowerCase().includes('hujan'),
+            };
+          } else if (tableName === 'toolboxes') {
+            upd = {
+              topic: fd.get('topic'),
+              speaker: fd.get('speaker'),
+              participants: fd.get('participants'),
+              status: fd.get('status'),
+            };
+          }
+
+          const { error } = await sb.from(tableName).update(upd).eq('id', row.id);
+          if (error) {
+            showToast('Gagal menyimpan perubahan: ' + error.message);
+            return;
+          }
+          closeEditModal();
+          await loadAllFromSupabase();
+          showToast('Perubahan berhasil disimpan');
+          switchContent(currentMenu);
+        });
+      }
+
+      let activeHistoryUnitRow = null;
+      const tsHistoryModal = document.getElementById('tsHistoryModal');
+      function openTsHistoryModal(row) {
+        if (!tsHistoryModal) return;
+        activeHistoryUnitRow = row;
+        const titleEl = document.getElementById('tsHistoryTitle');
+        const subEl = document.getElementById('tsHistorySub');
+        const bodyEl = document.getElementById('tsHistoryBody');
+        if (titleEl) titleEl.textContent = `Riwayat Status: ${row.unit}`;
+        if (subEl) subEl.textContent = `Perusahaan: ${row.company || '-'} • Operator: ${row.operator}`;
+        const logs = (appState.timesheetLogs || []).filter((l) => l.timesheet_id === row.id);
+        if (bodyEl) {
+          if (logs.length === 0) {
+            bodyEl.innerHTML = '<p class="text-sm text-slate-500 dark:text-slate-400 text-center py-6">Belum ada riwayat perubahan Maintenance/Perbaikan untuk unit ini.</p>';
+          } else {
+            bodyEl.innerHTML = logs.map((l) => `
+              <div class="p-3.5 rounded-xl bg-[#F4F7FA] dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700/70 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(l.from_condition)} → ${escapeHtml(l.to_condition)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${l.to_condition === 'Operasi' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C]'}">Durasi: ${escapeHtml(l.duration_label || '-')}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300">Mulai: ${escapeHtml(formatDateTimeWIB(l.started_at))} ${l.ended_at ? `• Selesai: ${escapeHtml(formatDateTimeWIB(l.ended_at))}` : ''}</p>
+                ${l.note && l.note !== '-' ? `<p class="text-xs text-slate-500 dark:text-slate-400">Catatan: ${escapeHtml(l.note)}</p>` : ''}
+              </div>
+            `).join('');
+          }
+        }
+        tsHistoryModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+      const closeTsHistBtn = document.getElementById('closeTsHistoryBtn');
+      if (closeTsHistBtn && tsHistoryModal) {
+        closeTsHistBtn.addEventListener('click', () => tsHistoryModal.classList.add('hidden'));
+      }
+      const expTsHistBtn = document.getElementById('exportTsHistoryBtn');
+      if (expTsHistBtn) {
+        expTsHistBtn.addEventListener('click', () => {
+          if (!activeHistoryUnitRow) return;
+          const logs = (appState.timesheetLogs || []).filter((l) => l.timesheet_id === activeHistoryUnitRow.id);
+          const rows = logs.map((l) => [activeHistoryUnitRow.unit, activeHistoryUnitRow.company || '-', l.from_condition, l.to_condition, formatDateTimeWIB(l.started_at), l.ended_at ? formatDateTimeWIB(l.ended_at) : '-', l.duration_label || '-', l.note || '-']);
+          exportCsvFile(`Riwayat-Maintenance-${activeHistoryUnitRow.unit}.csv`, ['Unit', 'Perusahaan', 'Dari Status', 'Ke Status', 'Mulai', 'Selesai', 'Durasi', 'Catatan'], rows);
+          showToast('Riwayat unit berhasil diekspor ke Excel');
         });
       }
 

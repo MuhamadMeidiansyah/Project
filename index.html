@@ -50,8 +50,10 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <!-- Supabase JS Client via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body class="bg-[#F4F7FA] text-slate-800 dark:bg-[#0F172A] dark:text-slate-100 font-sans antialiased transition-colors duration-200">
 
@@ -631,6 +633,33 @@
         </button>
       </section>
 
+            <!-- GRAFIK VISUAL OPERASIONAL -->
+      <section aria-label="Grafik Operasional" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Grafik Alat Berat (Jam &amp; BBM)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan jam operasi dan konsumsi BBM pada project aktif.</p>
+            </div>
+          </div>
+          <div class="relative h-56">
+            <canvas id="dashEquipmentChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/70 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Grafik Kehadiran Personel</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Komposisi status kehadiran tim pada project aktif.</p>
+            </div>
+          </div>
+          <div class="relative h-56 flex items-center justify-center">
+            <canvas id="dashAttendanceChart"></canvas>
+          </div>
+        </div>
+      </section>
+
       <!-- FEED UPDATE TERBARU -->
       <section aria-label="Update Terbaru" class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-xs overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between gap-2">
@@ -1138,7 +1167,47 @@
     </div>
   </template>
 
-    <!-- MODAL PRATINJAU FILE (PDF & FOTO LANGSUNG DI WEBSITE) -->
+      <!-- MODAL EDIT DATA (KHUSUS ADMIN) -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <h3 id="editModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Edit Data</h3>
+        <button type="button" id="closeEditModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="editModalForm" class="p-5 space-y-4">
+        <div id="editModalFields" class="space-y-3"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditModalBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Batal</button>
+          <button type="submit" id="saveEditModalBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RIWAYAT MAINTENANCE ALAT BERAT -->
+  <div id="tsHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl max-h-[85vh] bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 id="tsHistoryTitle" class="text-base font-bold text-slate-900 dark:text-white truncate">Riwayat Maintenance &amp; Operasi</h3>
+          <p id="tsHistorySub" class="text-xs text-slate-500 dark:text-slate-400">Catatan otomatis perubahan status alat berat</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="exportTsHistoryBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:opacity-85">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel
+          </button>
+          <button type="button" id="closeTsHistoryBtn" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="tsHistoryBody" class="p-5 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- MODAL PRATINJAU FILE (PDF & FOTO LANGSUNG DI WEBSITE) -->
   <div id="filePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
     <div class="w-full max-w-4xl h-[86vh] bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shrink-0">
@@ -1189,6 +1258,6 @@
   <!-- =========================================================
        SKRIP JAVASCRIPT: SUPABASE BACKEND, AKSES PUBLIK, LOGIN ADMIN & STORAGE PDF
        ========================================================= -->
-  <script src="script.js?v=18"></script>
+  <script src="script.js?v=19"></script>
 </body>
 </html>
