@@ -833,26 +833,6 @@ document.addEventListener('DOMContentLoaded', async () => {
               : 'w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0';
           }
 
-          const projWeatherDash = filterByProject(appState.weathers);
-          const latestWeather = projWeatherDash.length ? projWeatherDash[projWeatherDash.length - 1] : null;
-          const wCondEl = document.getElementById('dashWeatherCondition');
-          const wDetailEl = document.getElementById('dashWeatherDetail');
-          const wIconWrap = document.getElementById('dashWeatherIconWrap');
-          if (wCondEl) {
-            wCondEl.textContent = latestWeather ? latestWeather.condition : '-';
-            wCondEl.className = latestWeather && latestWeather.urgent
-              ? 'text-xl sm:text-2xl font-bold text-[#F97316] dark:text-[#FB923C] mt-1.5'
-              : 'text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1.5';
-          }
-          if (wDetailEl) {
-            wDetailEl.textContent = latestWeather ? `${latestWeather.session_label} • ${latestWeather.detail}` : 'Belum ada laporan cuaca tercatat';
-          }
-          if (wIconWrap) {
-            wIconWrap.className = latestWeather && latestWeather.urgent
-              ? 'w-10 h-10 rounded-xl bg-[#F97316]/15 text-[#F97316] dark:text-[#FB923C] flex items-center justify-center shrink-0'
-              : 'w-10 h-10 rounded-xl bg-[#3B82F6]/10 dark:bg-[#38BDF8]/15 text-[#3B82F6] dark:text-[#38BDF8] flex items-center justify-center shrink-0';
-          }
-
           const feedEl = document.getElementById('dashboardRecentFeed');
           if (feedEl) {
             const recentItems = [
@@ -1206,8 +1186,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const dashMaintCard = document.getElementById('dashMaintenanceCard');
         if (dashMaintCard) dashMaintCard.addEventListener('click', () => switchContent('timesheet'));
-        const dashWCard = document.getElementById('dashWeatherCard');
-        if (dashWCard) dashWCard.addEventListener('click', () => switchContent('weather'));
 
         const tsCompFilter = document.getElementById('timesheetCompanyFilter');
         if (tsCompFilter) {
