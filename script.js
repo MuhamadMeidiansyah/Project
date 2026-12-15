@@ -104,6 +104,107 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
+      function getActivityNotifications() {
+        const items = [];
+        Object.keys(appState.pdfFiles || {}).forEach((modId) => {
+          (appState.pdfFiles[modId] || []).forEach((f) => {
+            const meta = getAttachmentMeta(f.file_name);
+            items.push({
+              title: `Upload ${meta.type} (${f.project_code || 'UMUM'})`,
+              desc: `${f.file_name} • ${f.file_size || ''}`,
+              ts: f.created_at || '',
+              menu: modId,
+              proj: f.project_code || '',
+            });
+          });
+        });
+        (appState.dailyReports || []).forEach((d) => {
+          const fileNote = d.attachment_name ? ` • File: ${d.attachment_name}` : '';
+          items.push({
+            title: `Daily Report (${d.project_code || 'UMUM'})`,
+            desc: `${d.code} — ${d.description}${fileNote}`,
+            ts: d.created_at || '',
+            menu: 'daily-report',
+            proj: d.project_code || '',
+          });
+        });
+        (appState.timesheets || []).forEach((t) => {
+          items.push({
+            title: `Timesheet (${t.project_code || 'UMUM'})`,
+            desc: `${t.unit} — ${t.operator} (${t.company || '-'})`,
+            ts: t.created_at || '',
+            menu: 'timesheet',
+            proj: t.project_code || '',
+          });
+        });
+        (appState.weathers || []).forEach((w) => {
+          items.push({
+            title: `Report Weather (${w.project_code || 'UMUM'})`,
+            desc: `${w.session_label}: ${w.condition}`,
+            ts: w.created_at || '',
+            menu: 'weather',
+            proj: w.project_code || '',
+          });
+        });
+        (appState.toolboxes || []).forEach((tb) => {
+          items.push({
+            title: `ToolBox Meeting (${tb.project_code || 'UMUM'})`,
+            desc: `${tb.topic}`,
+            ts: tb.created_at || '',
+            menu: 'toolbox',
+            proj: tb.project_code || '',
+          });
+        });
+        (appState.attendances || []).forEach((a) => {
+          items.push({
+            title: `Attendance List (${a.project_code || 'UMUM'})`,
+            desc: `${a.name} — ${a.company || a.role}`,
+            ts: a.created_at || '',
+            menu: 'attendance',
+            proj: a.project_code || '',
+          });
+        });
+        return items.filter((i) => i.ts).sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 10);
+      }
+
+      function renderNotifications() {
+        const listEl = document.getElementById('notifList');
+        const dotEl = document.getElementById('notifDot');
+        const badgeEl = document.getElementById('notifCountBadge');
+        const items = getActivityNotifications();
+        const latestTs = items.length ? String(items[0].ts) : '';
+        const seenTs = localStorage.getItem('meidiansyah_notif_seen_ts') || '';
+        const unreadCount = items.filter((i) => String(i.ts) > seenTs).length;
+
+        if (dotEl) {
+          if (unreadCount > 0) dotEl.classList.remove('hidden');
+          else dotEl.classList.add('hidden');
+        }
+        if (badgeEl) {
+          badgeEl.textContent = unreadCount > 0 ? `${unreadCount} Baru` : `${items.length} Aktivitas`;
+        }
+        if (!listEl) return;
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="px-4 py-4 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada upload file atau laporan baru.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map((it) => `
+          <button type="button" data-notif-menu="${escapeHtml(it.menu)}" data-notif-proj="${escapeHtml(it.proj)}" class="notif-item-btn w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <p class="text-xs font-semibold text-[#3B82F6] dark:text-[#38BDF8]">${escapeHtml(it.title)}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2">${escapeHtml(it.desc)}</p>
+          </button>
+        `).join('');
+        listEl.querySelectorAll('.notif-item-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = btn.getAttribute('data-notif-proj');
+            const m = btn.getAttribute('data-notif-menu');
+            if (p) appState.activeProjectId = p;
+            if (notifDropdown) notifDropdown.classList.add('hidden');
+            if (m) switchContent(m);
+          });
+        });
+      }
+
       function updateRecycleBadge() {
         if (recycleCountBadge) {
           recycleCountBadge.textContent = String(appState.recycleBin.length);
@@ -164,6 +265,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           } else {
             appState.recycleBin = [];
           }
+          renderNotifications();
         } catch (err) {
           showToast('Gagal memuat data dari Supabase');
         }
@@ -1999,6 +2101,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.stopPropagation();
         profileDropdown.classList.add('hidden');
         notifDropdown.classList.toggle('hidden');
+        if (!notifDropdown.classList.contains('hidden')) {
+          const items = getActivityNotifications();
+          if (items.length && items[0].ts) {
+            localStorage.setItem('meidiansyah_notif_seen_ts', String(items[0].ts));
+            renderNotifications();
+          }
+        }
       });
 
       profileBtn.addEventListener('click', (e) => {

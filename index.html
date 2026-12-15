@@ -51,7 +51,7 @@
   <!-- Supabase JS Client via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=18" />
 </head>
 <body class="bg-[#F4F7FA] text-slate-800 dark:bg-[#0F172A] dark:text-slate-100 font-sans antialiased transition-colors duration-200">
 
@@ -401,7 +401,7 @@
               aria-label="Notifikasi"
             >
               <i data-lucide="bell" class="w-5 h-5"></i>
-              <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#F97316] dark:bg-[#FB923C] ring-2 ring-white dark:ring-[#1E293B]"></span>
+              <span id="notifDot" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-[#F97316] dark:bg-[#FB923C] ring-2 ring-white dark:ring-[#1E293B]"></span>
             </button>
 
             <div
@@ -410,13 +410,10 @@
             >
               <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-700/70 flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Notifikasi Terbaru</span>
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F97316]/15 text-[#F97316] dark:bg-[#FB923C]/15 dark:text-[#FB923C]">Live</span>
+                <span id="notifCountBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F97316]/15 text-[#F97316] dark:bg-[#FB923C]/15 dark:text-[#FB923C]">0 Baru</span>
               </div>
-              <div class="divide-y divide-slate-100 dark:divide-slate-700/60 max-h-60 overflow-y-auto">
-                <div class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                  <p class="text-xs font-semibold text-[#3B82F6] dark:text-[#38BDF8]">Terhubung ke Supabase</p>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Data laporan &amp; dokumen PDF tersinkronisasi di cloud.</p>
-                </div>
+              <div id="notifList" class="divide-y divide-slate-100 dark:divide-slate-700/60 max-h-72 overflow-y-auto">
+                <div class="px-4 py-4 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada upload file atau laporan baru.</div>
               </div>
             </div>
           </div>
@@ -781,7 +778,7 @@
   <template id="tpl-daily-report">
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p class="text-sm text-slate-600 dark:text-slate-400">Catatan progres harian pekerjaan sipil, struktur, dan lapangan.</p>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Report Progress</p>
         <div class="flex flex-wrap items-center gap-2">
           <div class="date-filter-group flex items-center gap-1 bg-white dark:bg-[#1E293B] p-1 rounded-xl border border-slate-200 dark:border-slate-700">
             <button type="button" data-date-filter="all" class="date-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#3B82F6] text-white">Semua</button>
@@ -963,7 +960,7 @@
   <template id="tpl-toolbox">
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p class="text-sm text-slate-600 dark:text-slate-400">Agenda dan dokumentasi pengarahan keselamatan kerja (K3) sebelum mulai shift.</p>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Report TBM</p>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-add-type="toolbox" class="open-add-modal-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#3B82F6] dark:bg-[#38BDF8] text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah ToolBox Meeting
@@ -1192,6 +1189,6 @@
   <!-- =========================================================
        SKRIP JAVASCRIPT: SUPABASE BACKEND, AKSES PUBLIK, LOGIN ADMIN & STORAGE PDF
        ========================================================= -->
-  <script src="script.js?v=16"></script>
+  <script src="script.js?v=18"></script>
 </body>
 </html>
